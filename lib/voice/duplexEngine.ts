@@ -230,7 +230,11 @@ export class VoiceDuplexEngine {
     }
   }
 
-  async connect(params: { chatId: string; preferredLanguage: string }) {
+  async connect(params: {
+    chatId: string;
+    preferredLanguage: string;
+    googleApiKey?: string;
+  }) {
     await this.disconnect();
     this.setState("connecting");
 
@@ -241,6 +245,9 @@ export class VoiceDuplexEngine {
         body: JSON.stringify({
           chatId: params.chatId,
           preferredLanguage: params.preferredLanguage,
+          ...(params.googleApiKey?.trim()
+            ? { googleApiKey: params.googleApiKey.trim() }
+            : {}),
         }),
       });
 

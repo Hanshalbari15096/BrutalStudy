@@ -1,4 +1,4 @@
-import { google } from "@ai-sdk/google";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { NextResponse } from "next/server";
 import { getOrCreateGuestSession } from "@/lib/auth/guestSession";
@@ -8,19 +8,26 @@ export const maxDuration = 30;
 export async function POST(req: Request) {
   const session = await getOrCreateGuestSession();
 
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  const formData = await req.formData();
+  const rawGoogleKey = formData.get("googleApiKey");
+  const googleKey =
+    (typeof rawGoogleKey === "string" ? rawGoogleKey.trim() : "") ||
+    req.headers.get("x-google-api-key")?.trim() ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    "";
+
+  if (!googleKey) {
     return session.attachCookie(
       NextResponse.json(
         {
           error:
-            "GOOGLE_GENERATIVE_AI_API_KEY is missing. Add it to .env.local for audio dictation fallback.",
+            "Gemini API key is missing. Add your Gemini key in Keys & Proxy for audio dictation.",
         },
         { status: 500 }
       )
     );
   }
 
-  const formData = await req.formData();
   const audioFile = formData.get("audio");
   const preferredLanguage = String(
     formData.get("preferredLanguage") || "Auto"
@@ -36,9 +43,10 @@ export async function POST(req: Request) {
   }
 
   try {
+    const googleClient = createGoogleGenerativeAI({ apiKey: googleKey });
     const bytes = new Uint8Array(await audioFile.arrayBuffer());
     const result = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: googleClient("gemini-2.5-flash"),
       messages: [
         {
           role: "user",

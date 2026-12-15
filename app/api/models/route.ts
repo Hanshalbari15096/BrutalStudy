@@ -11,10 +11,22 @@ export async function GET(req: Request) {
     url.searchParams.get("omniUrl") ?? req.headers.get("x-omni-base-url");
   const omniKeyParam = req.headers.get("x-omni-api-key");
   const searchQuery = url.searchParams.get("q") ?? undefined;
+  const byokProviders = new Set(
+    (req.headers.get("x-byok-providers") ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
 
-  const hasGoogle = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
-  const hasOpenai = Boolean(process.env.OPENAI_API_KEY);
-  const hasGroq = Boolean(process.env.GROQ_API_KEY);
+  const hasGoogle = Boolean(
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY || byokProviders.has("google")
+  );
+  const hasOpenai = Boolean(
+    process.env.OPENAI_API_KEY || byokProviders.has("openai")
+  );
+  const hasGroq = Boolean(
+    process.env.GROQ_API_KEY || byokProviders.has("groq")
+  );
   const hasDirectProviders = hasGoogle || hasOpenai || hasGroq;
 
   const [omni, fcc] = await Promise.all([

@@ -6,6 +6,7 @@ import {
   Award,
   Brain,
   Calendar,
+  KeyRound,
   Layers,
   Menu,
   Mic,
@@ -28,6 +29,7 @@ import { GradeScorecard } from "@/components/grader/GradeScorecard";
 import { JugaadBanner } from "@/components/jugaad/JugaadBanner";
 import { MemoryDrawer } from "@/components/memory/MemoryDrawer";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
+import { ProviderSettingsModal } from "@/components/providers/ProviderSettingsModal";
 import { FlashcardDeck } from "@/components/study/FlashcardDeck";
 import { StudyPlanCard } from "@/components/study/StudyPlanCard";
 import { VoiceDuplexOverlay } from "@/components/voice/VoiceDuplexOverlay";
@@ -50,6 +52,7 @@ import {
   useStudyStore,
   type LocalStudyThread,
   type RightRailTab,
+  type StoredByokApiKeys,
 } from "@/lib/store/useStudyStore";
 
 interface ExternalDispatchRequest {
@@ -69,6 +72,7 @@ interface ThreadChatPaneProps {
   fccAuthTokenOverride: string;
   omniBaseUrlOverride: string;
   omniApiKeyOverride: string;
+  byokApiKeys: StoredByokApiKeys;
   externalDispatch: ExternalDispatchRequest | null;
   onSelectRole: (role: StudyRoleId) => void;
   onToggleMemory: () => void;
@@ -107,6 +111,7 @@ function ThreadChatPane({
   fccAuthTokenOverride,
   omniBaseUrlOverride,
   omniApiKeyOverride,
+  byokApiKeys,
   externalDispatch,
   onSelectRole,
   onToggleMemory,
@@ -221,6 +226,12 @@ function ThreadChatPane({
       recordedFirstTokenRef.current = false;
       onRecordTtft(null);
 
+      const activeByok: Partial<StoredByokApiKeys> = {};
+      if (byokApiKeys.google.trim()) activeByok.google = byokApiKeys.google.trim();
+      if (byokApiKeys.openai.trim()) activeByok.openai = byokApiKeys.openai.trim();
+      if (byokApiKeys.groq.trim()) activeByok.groq = byokApiKeys.groq.trim();
+      const hasByok = Object.keys(activeByok).length > 0;
+
       void sendMessage(
         { text: prompt },
         {
@@ -233,12 +244,14 @@ function ThreadChatPane({
             ...(fccAuthTokenOverride ? { fccAuthToken: fccAuthTokenOverride } : {}),
             ...(omniBaseUrlOverride ? { omniBaseUrl: omniBaseUrlOverride } : {}),
             ...(omniApiKeyOverride ? { omniApiKey: omniApiKeyOverride } : {}),
+            ...(hasByok ? { apiKeys: activeByok } : {}),
           },
         }
       );
     },
     [
       activeRole,
+      byokApiKeys,
       fccAuthTokenOverride,
       fccBaseUrlOverride,
       isBusy,
@@ -290,6 +303,7 @@ function ThreadChatPane({
         activeRole={activeRole}
         preferredLanguage={preferredLanguage}
         activeModelShort={activeModelLabel}
+        googleApiKey={byokApiKeys.google}
         centered={isEmpty}
         isBusy={isBusy}
         onSelectRole={onSelectRole}
@@ -316,11 +330,15 @@ export function WorkspaceShell() {
     omniBaseUrl,
     omniBaseUrlOverride,
     omniApiKeyOverride,
+    omniError,
     fccReachable,
     fccBaseUrl,
     fccBaseUrlOverride,
     fccAuthTokenOverride,
+    fccError,
     hasDirectProviders,
+    byokApiKeys,
+    isLoadingModels,
     lastProviderUsed,
     lastModelUsed,
     lastFallbackUsed,
@@ -362,7 +380,11 @@ export function WorkspaceShell() {
     setRightRailTab,
     setActiveRole,
     setPreferredLanguage,
+    fetchAvailableModels,
     setSelectedModel,
+    setFccConnection,
+    setOmniConnection,
+    setByokApiKeys,
     setLastRoutingInfo,
     createThread,
     selectThread,
@@ -377,6 +399,7 @@ export function WorkspaceShell() {
   const [externalDispatch, setExternalDispatch] =
     useState<ExternalDispatchRequest | null>(null);
   const [hapticsOn, setHapticsOn] = useState(true);
+  const [providerSettingsOpen, setProviderSettingsOpen] = useState(false);
   const seqRef = useRef(0);
   const reduceMotion = useReducedMotion();
 
@@ -674,14 +697,22 @@ export function WorkspaceShell() {
       </div>
 
       {/* Bottom Gateway / User Pill */}
-      <div className="p-3 border-t border-white/10 flex items-center justify-between text-xs">
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          setProviderSettingsOpen(true);
+        }}
+        title="Configure API Keys or FCC / OmniRoute Proxy"
+        className="w-full p-3 border-t border-white/10 flex items-center justify-between text-xs text-left hover:bg-[#1E1B22] transition-colors cursor-pointer"
+      >
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-6 w-6 rounded-full bg-[#4B2354] text-[#F2E5F6] font-mono text-[10px] font-semibold inline-flex items-center justify-center shrink-0">
             BS
           </span>
           <div className="min-w-0">
             <div className="text-[11px] font-medium text-white truncate">
-              Study Workspace
+              API Keys &amp; Proxy
             </div>
             <div className="font-mono text-[9px] text-white/50 truncate">
               {omniReachable
@@ -690,16 +721,18 @@ export function WorkspaceShell() {
                   ? "FCC Proxy Live"
                   : hasDirectProviders
                     ? "Cloud API Ready"
-                    : "Gateway Standby"}
+                    : "Gateway Standby · Click to set"}
             </div>
           </div>
         </div>
         <span
           className={`h-2 w-2 rounded-full shrink-0 ${
-            omniReachable || fccReachable ? "bg-[#C79CD4]" : "bg-white/25"
+            omniReachable || fccReachable || hasDirectProviders
+              ? "bg-[#C79CD4]"
+              : "bg-white/25"
           }`}
         />
-      </div>
+      </button>
     </div>
   );
 
@@ -935,6 +968,23 @@ export function WorkspaceShell() {
               <button
                 type="button"
                 onClick={() => {
+                  haptic.tap();
+                  setProviderSettingsOpen(true);
+                }}
+                title="Configure Gemini / OpenAI / Groq API Key or FCC Proxy"
+                className={`brutal-btn cursor-pointer px-2.5 py-1 text-xs inline-flex items-center gap-1.5 ${
+                  hasDirectProviders || fccReachable || omniReachable
+                    ? "bg-white hover:bg-[#FAF9FB] text-[#141216]"
+                    : "bg-[#F2E5F6] hover:bg-[#E7D0EE] text-[#4B2354] border-[#DEC6E6]"
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5 text-[#4B2354]" />
+                <span className="hidden sm:inline">Keys &amp; Proxy</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   haptic.start();
                   handleOpenVoiceOverlay();
                 }}
@@ -1106,6 +1156,7 @@ export function WorkspaceShell() {
               fccAuthTokenOverride={fccAuthTokenOverride}
               omniBaseUrlOverride={omniBaseUrlOverride}
               omniApiKeyOverride={omniApiKeyOverride}
+              byokApiKeys={byokApiKeys}
               externalDispatch={externalDispatch}
               onSelectRole={handleSelectRole}
               onToggleMemory={toggleMemoryDrawer}
@@ -1192,9 +1243,32 @@ export function WorkspaceShell() {
         isOpen={voiceOverlayOpen}
         chatId={activeThread.id}
         preferredLanguage={preferredLanguage}
+        googleApiKey={byokApiKeys.google}
         onChangeLanguage={setPreferredLanguage}
         onClose={() => setVoiceOverlayOpen(false)}
         onVoiceToolCall={handleVoiceToolCall}
+      />
+
+      {/* API Keys & FCC/OmniRoute Proxy Settings Modal */}
+      <ProviderSettingsModal
+        isOpen={providerSettingsOpen}
+        onClose={() => setProviderSettingsOpen(false)}
+        byokApiKeys={byokApiKeys}
+        onSaveApiKeys={setByokApiKeys}
+        fccBaseUrlOverride={fccBaseUrlOverride}
+        fccAuthTokenOverride={fccAuthTokenOverride}
+        fccReachable={fccReachable}
+        fccBaseUrl={fccBaseUrl}
+        fccError={fccError}
+        onSaveFccConnection={setFccConnection}
+        omniBaseUrlOverride={omniBaseUrlOverride}
+        omniApiKeyOverride={omniApiKeyOverride}
+        omniReachable={omniReachable}
+        omniBaseUrl={omniBaseUrl}
+        omniError={omniError}
+        onSaveOmniConnection={setOmniConnection}
+        isLoadingModels={isLoadingModels}
+        onRefreshModels={() => fetchAvailableModels()}
       />
     </div>
   );

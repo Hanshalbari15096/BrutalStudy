@@ -23,6 +23,7 @@ interface VoiceDuplexOverlayProps {
   isOpen: boolean;
   chatId: string;
   preferredLanguage: string;
+  googleApiKey?: string;
   onChangeLanguage: (language: string) => void;
   onClose: () => void;
   onVoiceToolCall: (
@@ -58,6 +59,7 @@ export function VoiceDuplexOverlay({
   isOpen,
   chatId,
   preferredLanguage,
+  googleApiKey,
   onChangeLanguage,
   onClose,
   onVoiceToolCall,
@@ -137,9 +139,10 @@ export function VoiceDuplexOverlay({
       await engineRef.current.connect({
         chatId,
         preferredLanguage: langOverride ?? preferredLanguage,
+        googleApiKey,
       });
     },
-    [appendTranscript, chatId, onVoiceToolCall, preferredLanguage]
+    [appendTranscript, chatId, googleApiKey, onVoiceToolCall, preferredLanguage]
   );
 
   // Auto-enable mic & Voice Tutor session whenever the overlay opens
@@ -178,6 +181,9 @@ export function VoiceDuplexOverlay({
   async function submitPttPayload(formData: FormData) {
     setIsProcessingPtt(true);
     setErrorMsg(null);
+    if (googleApiKey?.trim() && !formData.has("googleApiKey")) {
+      formData.append("googleApiKey", googleApiKey.trim());
+    }
 
     try {
       const res = await fetch("/api/voice/fallback", {

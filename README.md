@@ -2,7 +2,17 @@
 
 A complete, phase-by-phase architectural blueprint and specification kit for building a **low-latency, reliable, scalable, Neo-Brutalist AI Study Agent** hosted on **Vercel**—featuring 7 specialized study roles, chat-wise persistent memory, Pomodoro planning, exam-day **Jugaad Mode**, and a **full-duplex multilingual voice assistant**.
 
-## Folder Contents
+## Hosting on Vercel (Free) & Connecting Models
+
+The Next.js 15 app (`brutalstudy-ai`) runs on Vercel Hobby (free tier) with **zero required environment variables** (built-in in-memory fallbacks handle chats, plans, SM-2 decks, and rate limits when Supabase/Redis are not configured).
+
+Once deployed, you can connect models in any of three ways without redeploying:
+
+1. **API Keys in the Browser (BYOK):** Click **Keys & Proxy → API Keys (Vercel BYOK)** in the app header to enter your own **Google Gemini**, **OpenAI**, or **Groq** API key. Keys stay in your browser's `localStorage` and unlock chat, tools, and (with Gemini) Live Voice.
+2. **FCC Multi-Model Proxy (Live Demo Mode):** Keep the Vercel site in **`FCC: STANDBY`** with no keys, then during your demo start FCC locally (`127.0.0.1:8082`), expose it with `cloudflared tunnel --url http://127.0.0.1:8082`, and paste the `https://....trycloudflare.com` URL under **Keys & Proxy → FCC & Proxy**.
+3. **Server Environment Variables (Optional):** Set `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, or `FCC_BASE_URL` in **Vercel Project Settings → Environment Variables** (see `.env.example`).
+
+## Folder Contents (`spec/`)
 
 | File | Purpose |
 | :--- | :--- |

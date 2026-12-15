@@ -53,15 +53,54 @@ const FCC_URL_STORAGE_KEY = "brutalstudy_fcc_url";
 const FCC_TOKEN_STORAGE_KEY = "brutalstudy_fcc_token";
 const OMNI_URL_STORAGE_KEY = "brutalstudy_omni_url";
 const OMNI_KEY_STORAGE_KEY = "brutalstudy_omni_key";
+const BYOK_KEYS_STORAGE_KEY = "brutalstudy_byok_keys_v1";
+
+export interface StoredByokApiKeys {
+  google: string;
+  openai: string;
+  groq: string;
+}
+
+function loadByokApiKeys(): StoredByokApiKeys {
+  if (typeof window === "undefined") {
+    return { google: "", openai: "", groq: "" };
+  }
+  try {
+    const raw = window.localStorage.getItem(BYOK_KEYS_STORAGE_KEY);
+    if (!raw) return { google: "", openai: "", groq: "" };
+    const parsed = JSON.parse(raw) as Partial<StoredByokApiKeys>;
+    return {
+      google: typeof parsed.google === "string" ? parsed.google : "",
+      openai: typeof parsed.openai === "string" ? parsed.openai : "",
+      groq: typeof parsed.groq === "string" ? parsed.groq : "",
+    };
+  } catch {
+    return { google: "", openai: "", groq: "" };
+  }
+}
+
+function persistByokApiKeys(keys: StoredByokApiKeys) {
+  if (typeof window !== "undefined") {
+    try {
+      if (keys.google || keys.openai || keys.groq) {
+        window.localStorage.setItem(BYOK_KEYS_STORAGE_KEY, JSON.stringify(keys));
+      } else {
+        window.localStorage.removeItem(BYOK_KEYS_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
 
 function loadSelectedModel(): string {
-  if (typeof window === "undefined") return "omniroute:auto";
+  if (typeof window === "undefined") return "auto";
   try {
     const saved = window.localStorage.getItem(SELECTED_MODEL_STORAGE_KEY);
-    if (!saved || saved === "auto") return "omniroute:auto";
+    if (!saved) return "auto";
     return saved;
   } catch {
-    return "omniroute:auto";
+    return "auto";
   }
 }
 
@@ -284,6 +323,7 @@ interface StudyState {
   fccError: string | null;
   totalRemoteModels: number;
   hasDirectProviders: boolean;
+  byokApiKeys: StoredByokApiKeys;
   isLoadingModels: boolean;
   lastProviderUsed: string | null;
   lastModelUsed: string | null;
@@ -358,6 +398,7 @@ interface StudyState {
   setSelectedModel: (modelId: string) => void;
   setFccConnection: (baseUrl: string, authToken?: string) => Promise<void>;
   setOmniConnection: (baseUrl: string, apiKey?: string) => Promise<void>;
+  setByokApiKeys: (keys: Partial<StoredByokApiKeys>) => Promise<void>;
   setLastRoutingInfo: (info: {
     providerUsed: string | null;
     modelUsed: string | null;
@@ -388,7 +429,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   activeThreadId: FALLBACK_INITIAL_ID,
   activeRole: "doubt_solver",
   preferredLanguage: "Auto",
-  selectedModel: "omniroute:auto",
+  selectedModel: "auto",
   availableModels: [],
   omniReachable: false,
   omniConfigured: false,
@@ -405,6 +446,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   fccError: null,
   totalRemoteModels: 0,
   hasDirectProviders: false,
+  byokApiKeys: { google: "", openai: "", groq: "" },
   isLoadingModels: false,
   lastProviderUsed: null,
   lastModelUsed: null,
@@ -470,12 +512,14 @@ export const useStudyStore = create<StudyState>((set, get) => ({
 
       const fccConn = loadFccConnection();
       const omniConn = loadOmniConnection();
+      const byokKeys = loadByokApiKeys();
       set({
         selectedModel: loadSelectedModel(),
         fccBaseUrlOverride: fccConn.baseUrl,
         fccAuthTokenOverride: fccConn.authToken,
         omniBaseUrlOverride: omniConn.baseUrl,
         omniApiKeyOverride: omniConn.apiKey,
+        byokApiKeys: byokKeys,
       });
       void get().fetchAvailableModels();
 
@@ -952,6 +996,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
         fccAuthTokenOverride,
         omniBaseUrlOverride,
         omniApiKeyOverride,
+        byokApiKeys,
       } = get();
       const params = new URLSearchParams();
       if (fccBaseUrlOverride.trim()) {
@@ -970,6 +1015,14 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       }
       if (omniApiKeyOverride.trim()) {
         headers["x-omni-api-key"] = omniApiKeyOverride.trim();
+      }
+      const activeByokProviders = [
+        byokApiKeys.google.trim() ? "google" : "",
+        byokApiKeys.openai.trim() ? "openai" : "",
+        byokApiKeys.groq.trim() ? "groq" : "",
+      ].filter(Boolean);
+      if (activeByokProviders.length > 0) {
+        headers["x-byok-providers"] = activeByokProviders.join(",");
       }
       const res = await fetch(`/api/models${qs}`, {
         cache: "no-store",
@@ -1044,6 +1097,19 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       omniApiKeyOverride: cleanKey,
       omniError: null,
     });
+    await get().fetchAvailableModels();
+  },
+
+  setByokApiKeys: async (keys) => {
+    const prev = get().byokApiKeys;
+    const next: StoredByokApiKeys = {
+      google: keys.google !== undefined ? keys.google.trim() : prev.google,
+      openai: keys.openai !== undefined ? keys.openai.trim() : prev.openai,
+      groq: keys.groq !== undefined ? keys.groq.trim() : prev.groq,
+    };
+    haptic.tap();
+    persistByokApiKeys(next);
+    set({ byokApiKeys: next });
     await get().fetchAvailableModels();
   },
 
