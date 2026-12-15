@@ -1,0 +1,346 @@
+"use client";
+
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { Brain, Clock, Layers, Mic, Sparkles, Upload } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { MarkdownContent } from "@/components/chat/MarkdownContent";
+import { GradeScorecard } from "@/components/grader/GradeScorecard";
+import { JugaadCramCard } from "@/components/jugaad/JugaadCramCard";
+import { StudyPlanCard } from "@/components/study/StudyPlanCard";
+import { STUDY_ROLES, type StudyRoleId } from "@/lib/ai/prompts";
+import type {
+  DbAssignmentGrade,
+  DbRevisionCard,
+  JugaadCheatsheet,
+  StudyPlanWithTasks,
+  TaskStatus,
+} from "@/lib/db/types";
+
+interface ChatFeedProps {
+  activeRole: StudyRoleId;
+  activeModelLabel?: string;
+  isModelStandby?: boolean;
+  messages: UIMessage[];
+  status: "submitted" | "streaming" | "ready" | "error";
+  error?: Error;
+  onRunSamplePrompt: (prompt: string) => void;
+  onOpenGraderModal: () => void;
+  onOpenVoiceOverlay: () => void;
+  onStartTaskPomodoro: (taskId: string, taskTitle: string) => void;
+  onToggleTaskDone: (taskId: string, currentStatus: TaskStatus) => void;
+  onTurnWeakSpotIntoCard: (input: {
+    topic: string;
+    front_question: string;
+    back_answer: string;
+  }) => Promise<void>;
+}
+
+function RedVioletStarburst() {
+  return (
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="M16 2V30M2 16H30M5.8 5.8L26.2 26.2M26.2 5.8L5.8 26.2M11 3.1L21 28.9M28.9 11L3.1 21M21 3.1L11 28.9M28.9 21L3.1 11"
+        stroke="#4B2354"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function ChatFeed({
+  activeRole,
+  activeModelLabel = "OmniRoute",
+  isModelStandby = false,
+  messages,
+  status,
+  error,
+  onRunSamplePrompt,
+  onOpenGraderModal,
+  onOpenVoiceOverlay,
+  onStartTaskPomodoro,
+  onToggleTaskDone,
+  onTurnWeakSpotIntoCard,
+}: ChatFeedProps) {
+  const roleMeta = STUDY_ROLES[activeRole];
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, status]);
+
+  if (messages.length === 0) {
+    const cleanSamplePreview = roleMeta.samplePrompt.replace(/\$O\(n\^2\)\$/g, "O(n²)");
+    return (
+      <div className="no-print w-full px-4 pb-6 pt-4">
+        <div className="w-full max-w-2xl mx-auto text-center space-y-3.5">
+          <div className="inline-flex items-center justify-center gap-3">
+            <RedVioletStarburst />
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141216]">
+              {activeRole === "jugaad_mode"
+                ? "Exam survival mode"
+                : `Ready for ${roleMeta.name}`}
+            </h1>
+          </div>
+
+          <p className="text-sm text-[#6B6671] max-w-lg mx-auto leading-relaxed">
+            {roleMeta.tagline}.{" "}
+            {isModelStandby ? (
+              <span className="text-[#4B2354] font-medium">
+                Gateway standby — connect OmniRoute or FCC in the context panel.
+              </span>
+            ) : (
+              <span>
+                Using <strong className="text-[#141216] font-medium">{activeModelLabel}</strong>.
+              </span>
+            )}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+            {activeRole === "assignment_grader" ? (
+              <button
+                type="button"
+                onClick={onOpenGraderModal}
+                className="cursor-pointer rounded-xl border border-[#DED9E6] bg-white hover:border-[#4B2354] hover:bg-[#FAF9FB] text-[#141216] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <Upload className="h-3.5 w-3.5 text-[#4B2354]" />
+                Upload Assignment / Rubric
+              </button>
+            ) : null}
+
+            {activeRole === "voice_duplex" ? (
+              <button
+                type="button"
+                onClick={onOpenVoiceOverlay}
+                className="cursor-pointer rounded-xl border border-[#DED9E6] bg-white hover:border-[#4B2354] hover:bg-[#FAF9FB] text-[#141216] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <Mic className="h-3.5 w-3.5 text-[#4B2354]" />
+                Start Full-Duplex Voice
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => onRunSamplePrompt(roleMeta.samplePrompt)}
+              className="cursor-pointer rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/55 hover:bg-[#F2E5F6] text-[#4B2354] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 max-w-xl text-center transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="line-clamp-1">&ldquo;{cleanSamplePreview}&rdquo;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="print-reset-container overscroll-contain-panel flex-1 overflow-y-auto px-4 md:px-6 py-6">
+        <div className="max-w-3xl mx-auto space-y-5">
+          {messages.map((message) => {
+            const isUser = message.role === "user";
+            const textParts = message.parts.filter(
+              (p): p is { type: "text"; text: string } => p.type === "text"
+            );
+            const toolParts = message.parts.filter((p) => isToolUIPart(p));
+            const fullText = textParts.map((p) => p.text).join("");
+            const hasPrintableCram = toolParts.some(
+              (p) =>
+                getToolName(p) === "generate_jugaad_cheatsheet" &&
+                p.state === "output-available"
+            );
+
+            if (isUser) {
+              return (
+                <article
+                  key={message.id}
+                  className="no-print ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-[#F3F1F5] border border-[#E6E2EC] px-4 py-3 text-[#141216]"
+                >
+                  <p className="text-sm font-normal whitespace-pre-wrap leading-relaxed">
+                    {fullText}
+                  </p>
+                </article>
+              );
+            }
+
+            return (
+              <article
+                key={message.id}
+                className={`${hasPrintableCram ? "" : "no-print "}rounded-2xl border border-[#E6E2EC] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(20,18,22,0.03)] space-y-3.5`}
+              >
+                <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-[#F0ECF5]">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#4B2354]" />
+                    <span className="text-xs font-semibold text-[#141216]">
+                      {roleMeta.name}
+                    </span>
+                  </div>
+                  <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    {roleMeta.slashCommand}
+                  </span>
+                </div>
+
+                {toolParts.map((part) => {
+                  const toolName = getToolName(part);
+                  if (part.state !== "output-available") {
+                    return (
+                      <div
+                        key={part.toolCallId}
+                        className="no-print rounded-lg border border-[#E6E2EC] bg-[#FAF9FB] px-3 py-2 font-mono text-xs text-[#6B6671] animate-pulse"
+                      >
+                        Running {toolName}...
+                      </div>
+                    );
+                  }
+
+                  const out = part.output as Record<string, unknown> | undefined;
+                  if (!out) return null;
+
+                  if (toolName === "create_study_plan" && out.plan) {
+                    return (
+                      <StudyPlanCard
+                        key={part.toolCallId}
+                        plan={out.plan as StudyPlanWithTasks}
+                        onStartTask={onStartTaskPomodoro}
+                        onToggleTaskDone={onToggleTaskDone}
+                      />
+                    );
+                  }
+
+                  if (toolName === "control_pomodoro_timer") {
+                    const action = String(out.action ?? "start").toUpperCase();
+                    const mins = Number(out.duration_minutes ?? 25);
+                    const taskTitle =
+                      typeof out.task_title === "string" ? out.task_title : null;
+                    return (
+                      <div
+                        key={part.toolCallId}
+                        className="no-print rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/50 px-3.5 py-2.5 text-xs font-medium text-[#4B2354] flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span className="inline-flex items-center gap-2 font-mono font-semibold">
+                          <Clock className="h-3.5 w-3.5" />
+                          POMODORO {action} · {mins}M
+                        </span>
+                        {taskTitle ? (
+                          <span className="rounded-md bg-white border border-[#E6E2EC] text-[#141216] px-2 py-0.5 text-[11px]">
+                            {taskTitle}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  }
+
+                  if (
+                    (toolName === "schedule_revision_card" ||
+                      toolName === "log_quiz_result") &&
+                    out.card
+                  ) {
+                    const card = out.card as DbRevisionCard;
+                    return (
+                      <div
+                        key={part.toolCallId}
+                        className="no-print rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#4B2354]">
+                            <Layers className="h-3.5 w-3.5" />
+                            {toolName === "schedule_revision_card"
+                              ? "Flashcard Scheduled"
+                              : "SM-2 Review Updated"}
+                          </span>
+                          <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                            {card.topic} · {card.interval_days}d
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-[#141216]">
+                          Q: {card.front_question}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (toolName === "submit_grade_report" && out.grade) {
+                    const grade = out.grade as DbAssignmentGrade;
+                    return (
+                      <GradeScorecard
+                        key={part.toolCallId}
+                        report={{
+                          title: grade.title,
+                          total_score: grade.total_score,
+                          max_score: grade.max_score,
+                          criteria: grade.criteria_breakdown,
+                          strengths: grade.strengths,
+                          improvements: grade.improvements,
+                        }}
+                        onTurnWeakSpotIntoCard={onTurnWeakSpotIntoCard}
+                      />
+                    );
+                  }
+
+                  if (
+                    toolName === "generate_jugaad_cheatsheet" &&
+                    out.cheatsheet
+                  ) {
+                    return (
+                      <JugaadCramCard
+                        key={part.toolCallId}
+                        cheatsheet={out.cheatsheet as JugaadCheatsheet}
+                      />
+                    );
+                  }
+
+                  if (toolName === "save_memory_fact" && out.fact) {
+                    const fact = out.fact as { topic?: string; category?: string };
+                    return (
+                      <div
+                        key={part.toolCallId}
+                        className="no-print rounded-lg border border-[#E6DCEB] bg-[#F2E5F6]/50 text-[#4B2354] px-3 py-1.5 font-mono text-[11px] font-medium inline-flex items-center gap-1.5"
+                      >
+                        <Brain className="h-3.5 w-3.5" />
+                        Saved memory: [{fact.category}] {fact.topic}
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
+
+                {fullText ? (
+                  <div className={hasPrintableCram ? "no-print" : ""}>
+                    <MarkdownContent content={fullText} />
+                  </div>
+                ) : toolParts.length === 0 ? (
+                  <span className="no-print text-xs font-medium text-[#6B6671] animate-pulse">
+                    Thinking...
+                  </span>
+                ) : null}
+              </article>
+            );
+          })}
+
+          {status === "submitted" ? (
+            <div className="no-print inline-flex items-center gap-2 rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/70 px-3 py-1.5 font-mono text-xs font-medium text-[#4B2354]">
+              <span className="h-2 w-2 rounded-full bg-[#4B2354] animate-ping" />
+              Connecting to {activeModelLabel}...
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="no-print rounded-xl border border-[#4B2354] bg-[#2E1434] text-white p-3.5 font-mono text-xs">
+              {error.message}
+            </div>
+          ) : null}
+
+          <div ref={bottomRef} />
+        </div>
+      </div>
+    </div>
+  );
+}
