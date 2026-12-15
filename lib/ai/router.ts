@@ -1,5 +1,5 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createOpenAI } from "@ai-sdk/openai";
+import { createOpenAI, openai } from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 import {
   stepCountIs,
   streamText,
@@ -18,28 +18,6 @@ import {
   getOmniRouteConfig,
   type OmniRouteOverride,
 } from "@/lib/ai/omniroute";
-
-export interface ByokApiKeys {
-  google?: string | null;
-  openai?: string | null;
-  groq?: string | null;
-}
-
-function resolveGoogleKey(apiKeys?: ByokApiKeys): string {
-  return (
-    apiKeys?.google?.trim() ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
-    ""
-  );
-}
-
-function resolveOpenAiKey(apiKeys?: ByokApiKeys): string {
-  return apiKeys?.openai?.trim() || process.env.OPENAI_API_KEY?.trim() || "";
-}
-
-function resolveGroqKey(apiKeys?: ByokApiKeys): string {
-  return apiKeys?.groq?.trim() || process.env.GROQ_API_KEY?.trim() || "";
-}
 
 export interface ProviderCandidate {
   provider: string;
@@ -69,8 +47,7 @@ export type RoutedStreamResult = RoutedStreamSuccess | RoutedStreamFailure;
 function resolveExplicitCandidate(
   preferredModel?: string | null,
   fccOverride?: FccOverride,
-  omniOverride?: OmniRouteOverride,
-  apiKeys?: ByokApiKeys
+  omniOverride?: OmniRouteOverride
 ): ProviderCandidate | null {
   if (!preferredModel || preferredModel === "auto") return null;
 
@@ -101,39 +78,34 @@ function resolveExplicitCandidate(
     };
   }
 
-  const googleKey = resolveGoogleKey(apiKeys);
-  if (trimmed.startsWith("google:") && googleKey) {
+  if (trimmed.startsWith("google:") && process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     const modelId = trimmed.slice(7).trim();
     if (!modelId) return null;
-    const googleClient = createGoogleGenerativeAI({ apiKey: googleKey });
     return {
       provider: "google",
       modelId,
-      model: googleClient(modelId),
+      model: google(modelId),
       ttftTimeoutMs: 8000,
     };
   }
 
-  const openaiKey = resolveOpenAiKey(apiKeys);
-  if (trimmed.startsWith("openai:") && openaiKey) {
+  if (trimmed.startsWith("openai:") && process.env.OPENAI_API_KEY) {
     const modelId = trimmed.slice(7).trim();
     if (!modelId) return null;
-    const openaiClient = createOpenAI({ apiKey: openaiKey });
     return {
       provider: "openai",
       modelId,
-      model: openaiClient(modelId),
+      model: openai(modelId),
       ttftTimeoutMs: 8000,
     };
   }
 
-  const groqKey = resolveGroqKey(apiKeys);
-  if (trimmed.startsWith("groq:") && groqKey) {
+  if (trimmed.startsWith("groq:") && process.env.GROQ_API_KEY) {
     const modelId = trimmed.slice(5).trim();
     if (!modelId) return null;
     const groq = createOpenAI({
       baseURL: "https://api.groq.com/openai/v1",
-      apiKey: groqKey,
+      apiKey: process.env.GROQ_API_KEY,
     });
     return {
       provider: "groq",
@@ -149,8 +121,7 @@ function resolveExplicitCandidate(
 export function buildProviderChain(
   preferredModel?: string | null,
   fccOverride?: FccOverride,
-  omniOverride?: OmniRouteOverride,
-  apiKeys?: ByokApiKeys
+  omniOverride?: OmniRouteOverride
 ): ProviderCandidate[] {
   const candidates: ProviderCandidate[] = [];
   const seen = new Set<string>();
@@ -169,8 +140,7 @@ export function buildProviderChain(
     const explicit = resolveExplicitCandidate(
       preferredModel,
       fccOverride,
-      omniOverride,
-      apiKeys
+      omniOverride
     );
     if (explicit) {
       return [explicit];
@@ -195,35 +165,30 @@ export function buildProviderChain(
   }
 
   // 3. Primary / Fallback Gemini 2.5 Flash
-  const googleKey = resolveGoogleKey(apiKeys);
-  if (googleKey) {
-    const googleClient = createGoogleGenerativeAI({ apiKey: googleKey });
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     pushUnique({
       provider: "google",
       modelId: "gemini-2.5-flash",
-      model: googleClient("gemini-2.5-flash"),
+      model: google("gemini-2.5-flash"),
       ttftTimeoutMs: 8000,
     });
   }
 
-  // 4. Optional OpenAI fallback
-  const openaiKey = resolveOpenAiKey(apiKeys);
-  if (openaiKey) {
-    const openaiClient = createOpenAI({ apiKey: openaiKey });
+  // 3. Optional OpenAI fallback
+  if (process.env.OPENAI_API_KEY) {
     pushUnique({
       provider: "openai",
       modelId: "gpt-4o-mini",
-      model: openaiClient("gpt-4o-mini"),
+      model: openai("gpt-4o-mini"),
       ttftTimeoutMs: 8000,
     });
   }
 
-  // 5. Optional Groq fallback
-  const groqKey = resolveGroqKey(apiKeys);
-  if (groqKey) {
+  // 4. Optional Groq fallback
+  if (process.env.GROQ_API_KEY) {
     const groq = createOpenAI({
       baseURL: "https://api.groq.com/openai/v1",
-      apiKey: groqKey,
+      apiKey: process.env.GROQ_API_KEY,
     });
     pushUnique({
       provider: "groq",
@@ -233,7 +198,7 @@ export function buildProviderChain(
     });
   }
 
-  // 6. FCC (free-claude-code) proxy fallback / primary when no direct keys are set
+  // 5. FCC (free-claude-code) proxy fallback / primary when no direct keys are set
   const fccCfg = getFccConfig(fccOverride);
   if (fccCfg.enabled) {
     const fccModel = createFccLanguageModel(fccCfg.defaultModel, fccOverride);
@@ -247,13 +212,12 @@ export function buildProviderChain(
     }
   }
 
-  // 7. Gemini Flash Lite fallback
-  if (googleKey) {
-    const googleClient = createGoogleGenerativeAI({ apiKey: googleKey });
+  // 6. Gemini Flash Lite fallback
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     pushUnique({
       provider: "google-fallback",
       modelId: "gemini-2.5-flash-lite",
-      model: googleClient("gemini-2.5-flash-lite"),
+      model: google("gemini-2.5-flash-lite"),
       ttftTimeoutMs: 8000,
     });
   }
@@ -303,7 +267,6 @@ export async function streamWithFallback(params: {
   preferredModel?: string | null;
   fccOverride?: FccOverride;
   omniOverride?: OmniRouteOverride;
-  apiKeys?: ByokApiKeys;
   simulatePrimaryFailure?: boolean;
   onComplete?: (text: string) => void;
 }): Promise<RoutedStreamResult> {
@@ -315,17 +278,11 @@ export async function streamWithFallback(params: {
     preferredModel = "auto",
     fccOverride,
     omniOverride,
-    apiKeys,
     simulatePrimaryFailure = false,
     onComplete,
   } = params;
 
-  const chain = buildProviderChain(
-    preferredModel,
-    fccOverride,
-    omniOverride,
-    apiKeys
-  );
+  const chain = buildProviderChain(preferredModel, fccOverride, omniOverride);
   if (chain.length === 0) {
     const omniCfg = getOmniRouteConfig(omniOverride);
     const fccCfg = getFccConfig(fccOverride);
@@ -334,7 +291,7 @@ export async function streamWithFallback(params: {
       error:
         omniCfg.error ||
         fccCfg.error ||
-        "No AI provider connected. Click 'Keys & Proxy' to add a Gemini/OpenAI/Groq API key or connect your FCC / OmniRoute proxy.",
+        "No AI provider connected. Start OmniRoute (port 20128) or FCC (port 8082) and check your key/URL.",
       providersTried: [],
     };
   }

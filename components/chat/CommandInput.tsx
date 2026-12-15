@@ -94,7 +94,6 @@ interface CommandInputProps {
   activeRole: StudyRoleId;
   preferredLanguage: string;
   activeModelShort?: string;
-  googleApiKey?: string;
   centered?: boolean;
   isBusy: boolean;
   onSelectRole: (role: StudyRoleId) => void;
@@ -121,7 +120,6 @@ export function CommandInput({
   activeRole,
   preferredLanguage,
   activeModelShort,
-  googleApiKey,
   centered = false,
   isBusy,
   onSelectRole,
@@ -228,9 +226,6 @@ export function CommandInput({
           const formData = new FormData();
           formData.append("audio", blob, `dictation.${ext}`);
           formData.append("preferredLanguage", preferredLanguage);
-          if (googleApiKey?.trim()) {
-            formData.append("googleApiKey", googleApiKey.trim());
-          }
 
           const res = await fetch("/api/voice/dictate", {
             method: "POST",

@@ -24,32 +24,25 @@ export async function POST(req: Request) {
     return session.attachCookie(rateLimitExceededResponse(rl));
   }
 
-  let body: {
-    chatId?: string | null;
-    preferredLanguage?: string;
-    googleApiKey?: string;
-  } = {};
-  try {
-    body = (await req.json()) as typeof body;
-  } catch {
-    // allow empty JSON body
-  }
-
   const apiKey =
-    body.googleApiKey?.trim() ||
-    req.headers.get("x-google-api-key")?.trim() ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GEMINI_API_KEY;
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return session.attachCookie(
       NextResponse.json(
         {
           error:
-            "Gemini API key is missing. Add your Gemini API key in Keys & Proxy (or set GOOGLE_GENERATIVE_AI_API_KEY) for Live Voice.",
+            "GOOGLE_GENERATIVE_AI_API_KEY is missing. Add it to .env.local to mint ephemeral voice tokens.",
         },
         { status: 500, headers: rateLimitHeaders(rl) }
       )
     );
+  }
+
+  let body: { chatId?: string | null; preferredLanguage?: string } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    // allow empty JSON body
   }
 
   const chatId = isUuid(body.chatId) ? body.chatId : null;

@@ -12,11 +12,7 @@ import {
 } from "@/lib/ai/prompts";
 import { getFccConfig, type FccOverride } from "@/lib/ai/fcc";
 import { getOmniRouteConfig, type OmniRouteOverride } from "@/lib/ai/omniroute";
-import {
-  buildProviderChain,
-  streamWithFallback,
-  type ByokApiKeys,
-} from "@/lib/ai/router";
+import { buildProviderChain, streamWithFallback } from "@/lib/ai/router";
 import { createStudyTools } from "@/lib/ai/tools";
 import { getOrCreateGuestSession, GUEST_COOKIE_NAME } from "@/lib/auth/guestSession";
 import { getOrCreateChat, isUuid } from "@/lib/db/repository";
@@ -43,11 +39,6 @@ type ChatRequestBody = {
   fccAuthToken?: string;
   omniBaseUrl?: string;
   omniApiKey?: string;
-  apiKeys?: {
-    google?: string;
-    openai?: string;
-    groq?: string;
-  };
   simulatePrimaryFailure?: boolean;
 };
 
@@ -124,21 +115,6 @@ export async function POST(req: Request) {
     );
   }
 
-  const apiKeys: ByokApiKeys = {
-    google:
-      typeof body.apiKeys?.google === "string" && body.apiKeys.google.trim()
-        ? body.apiKeys.google.trim()
-        : req.headers.get("x-google-api-key"),
-    openai:
-      typeof body.apiKeys?.openai === "string" && body.apiKeys.openai.trim()
-        ? body.apiKeys.openai.trim()
-        : req.headers.get("x-openai-api-key"),
-    groq:
-      typeof body.apiKeys?.groq === "string" && body.apiKeys.groq.trim()
-        ? body.apiKeys.groq.trim()
-        : req.headers.get("x-groq-api-key"),
-  };
-
   const preferredModel =
     typeof body.model === "string" && body.model.trim()
       ? body.model.trim()
@@ -146,14 +122,11 @@ export async function POST(req: Request) {
         ? `omniroute:${omniCfg.defaultModel}`
         : "auto";
 
-  if (
-    buildProviderChain(preferredModel, fccOverride, omniOverride, apiKeys)
-      .length === 0
-  ) {
+  if (buildProviderChain(preferredModel, fccOverride, omniOverride).length === 0) {
     return Response.json(
       {
         error:
-          "No AI provider connected. Click 'Keys & Proxy' to add a Gemini/OpenAI/Groq API key or connect your FCC / OmniRoute proxy.",
+          "No AI provider connected. Start OmniRoute (port 20128) or FCC (port 8082), or configure cloud API keys.",
       },
       { status: 503, headers: rateLimitHeaders(rl) }
     );
@@ -223,7 +196,6 @@ export async function POST(req: Request) {
     preferredModel,
     fccOverride,
     omniOverride,
-    apiKeys,
     simulatePrimaryFailure,
     onComplete: (text) => resolveStreamFinish(text),
   });

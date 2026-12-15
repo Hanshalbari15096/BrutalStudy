@@ -1,4 +1,4 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { google } from "@ai-sdk/google";
 import { generateText, stepCountIs } from "ai";
 import { NextResponse } from "next/server";
 import { buildSystemPrompt } from "@/lib/ai/prompts";
@@ -12,26 +12,19 @@ export const maxDuration = 30;
 export async function POST(req: Request) {
   const session = await getOrCreateGuestSession();
 
-  const formData = await req.formData();
-  const rawGoogleKey = formData.get("googleApiKey");
-  const googleKey =
-    (typeof rawGoogleKey === "string" ? rawGoogleKey.trim() : "") ||
-    req.headers.get("x-google-api-key")?.trim() ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
-    "";
-
-  if (!googleKey) {
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     return session.attachCookie(
       NextResponse.json(
         {
           error:
-            "Gemini API key is missing. Add your Gemini key in Keys & Proxy to use Push-to-Talk fallback.",
+            "GOOGLE_GENERATIVE_AI_API_KEY is missing. Add it to .env.local to use Push-to-Talk fallback.",
         },
         { status: 500 }
       )
     );
   }
 
+  const formData = await req.formData();
   const audioFile = formData.get("audio");
   const rawText = formData.get("text");
   const rawChatId = formData.get("chatId");
@@ -89,9 +82,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const googleClient = createGoogleGenerativeAI({ apiKey: googleKey });
   const result = await generateText({
-    model: googleClient("gemini-2.5-flash"),
+    model: google("gemini-2.5-flash"),
     system,
     messages: [{ role: "user", content: userParts }],
     tools,
