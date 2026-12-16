@@ -16,9 +16,9 @@ export interface FccConfig {
 }
 
 export interface AvailableModelOption {
-  id: string; // e.g. "auto", "omniroute:auto/best-fast", "google:gemini-2.5-flash", "fcc:claude-sonnet-5-5"
+  id: string; // e.g. "auto", "omniroute:auto/best-fast", "opencode:opencode/deepseek-v4.1-flash-free", "google:gemini-2.5-flash"
   label: string;
-  provider: "auto" | "omniroute" | "google" | "openai" | "groq" | "fcc";
+  provider: "auto" | "omniroute" | "opencode" | "google" | "openai" | "groq" | "fcc";
   modelId: string;
 }
 

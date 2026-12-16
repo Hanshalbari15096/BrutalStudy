@@ -53,6 +53,7 @@ const FCC_URL_STORAGE_KEY = "brutalstudy_fcc_url";
 const FCC_TOKEN_STORAGE_KEY = "brutalstudy_fcc_token";
 const OMNI_URL_STORAGE_KEY = "brutalstudy_omni_url";
 const OMNI_KEY_STORAGE_KEY = "brutalstudy_omni_key";
+const OPENCODE_STORAGE_KEY = "brutalstudy_opencode_v1";
 
 function loadSelectedModel(): string {
   if (typeof window === "undefined") return "omniroute:auto";
@@ -131,6 +132,48 @@ function persistOmniConnection(baseUrl: string, apiKey: string) {
       } else {
         window.localStorage.removeItem(OMNI_KEY_STORAGE_KEY);
       }
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+function loadOpenCodeLocal(): {
+  connectedIds: string[];
+  selectedModelId: string;
+} {
+  if (typeof window === "undefined") {
+    return { connectedIds: [], selectedModelId: "" };
+  }
+  try {
+    const raw = window.localStorage.getItem(OPENCODE_STORAGE_KEY);
+    if (!raw) return { connectedIds: [], selectedModelId: "" };
+    const parsed = JSON.parse(raw) as {
+      connectedIds?: unknown;
+      selectedModelId?: unknown;
+    };
+    const connectedIds = Array.isArray(parsed.connectedIds)
+      ? parsed.connectedIds.filter(
+          (v): v is string => typeof v === "string" && v.trim().length > 0
+        )
+      : [];
+    const selectedModelId =
+      typeof parsed.selectedModelId === "string"
+        ? parsed.selectedModelId.trim()
+        : "";
+    return { connectedIds, selectedModelId };
+  } catch {
+    return { connectedIds: [], selectedModelId: "" };
+  }
+}
+
+function persistOpenCodeLocal(connectedIds: string[], selectedModelId: string) {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(
+        OPENCODE_STORAGE_KEY,
+        JSON.stringify({ connectedIds, selectedModelId })
+      );
     } catch {
       // ignore storage errors
     }
@@ -282,6 +325,14 @@ interface StudyState {
   fccBaseUrlOverride: string;
   fccAuthTokenOverride: string;
   fccError: string | null;
+  opencodeInstalled: boolean;
+  opencodeVersion: string | null;
+  opencodeServiceUrl: string | null;
+  opencodeModels: AvailableModelOption[];
+  opencodeConnectedIds: string[];
+  opencodeSelectedModelId: string;
+  opencodeLoading: boolean;
+  opencodeError: string | null;
   totalRemoteModels: number;
   hasDirectProviders: boolean;
   isLoadingModels: boolean;
@@ -358,6 +409,13 @@ interface StudyState {
   setSelectedModel: (modelId: string) => void;
   setFccConnection: (baseUrl: string, authToken?: string) => Promise<void>;
   setOmniConnection: (baseUrl: string, apiKey?: string) => Promise<void>;
+  fetchOpenCodeModels: (opts?: {
+    refresh?: boolean;
+    query?: string;
+  }) => Promise<void>;
+  connectOpenCodeModel: (modelId: string, activateForChat?: boolean) => void;
+  disconnectOpenCodeModel: (modelId: string) => void;
+  setOpenCodeSelectedModel: (modelId: string, activateForChat?: boolean) => void;
   setLastRoutingInfo: (info: {
     providerUsed: string | null;
     modelUsed: string | null;
@@ -403,6 +461,14 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   fccBaseUrlOverride: "",
   fccAuthTokenOverride: "",
   fccError: null,
+  opencodeInstalled: false,
+  opencodeVersion: null,
+  opencodeServiceUrl: null,
+  opencodeModels: [],
+  opencodeConnectedIds: [],
+  opencodeSelectedModelId: "",
+  opencodeLoading: false,
+  opencodeError: null,
   totalRemoteModels: 0,
   hasDirectProviders: false,
   isLoadingModels: false,
@@ -470,14 +536,18 @@ export const useStudyStore = create<StudyState>((set, get) => ({
 
       const fccConn = loadFccConnection();
       const omniConn = loadOmniConnection();
+      const ocLocal = loadOpenCodeLocal();
       set({
         selectedModel: loadSelectedModel(),
         fccBaseUrlOverride: fccConn.baseUrl,
         fccAuthTokenOverride: fccConn.authToken,
         omniBaseUrlOverride: omniConn.baseUrl,
         omniApiKeyOverride: omniConn.apiKey,
+        opencodeConnectedIds: ocLocal.connectedIds,
+        opencodeSelectedModelId: ocLocal.selectedModelId,
       });
       void get().fetchAvailableModels();
+      void get().fetchOpenCodeModels();
 
       if (activeThread) {
         saveLastActiveChatId(activeThread.id);
@@ -1045,6 +1115,153 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       omniError: null,
     });
     await get().fetchAvailableModels();
+  },
+
+  fetchOpenCodeModels: async (opts) => {
+    set({ opencodeLoading: true, opencodeError: null });
+    try {
+      const params = new URLSearchParams();
+      if (opts?.refresh) params.set("refresh", "1");
+      if (opts?.query?.trim()) params.set("q", opts.query.trim());
+      const qs = params.toString() ? `?${params.toString()}` : "";
+      const res = await fetch(`/api/opencode/models${qs}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        set({
+          opencodeLoading: false,
+          opencodeError: `OpenCode discovery failed (HTTP ${res.status}).`,
+        });
+        return;
+      }
+      const data = (await res.json()) as {
+        installed?: boolean;
+        version?: string | null;
+        serviceUrl?: string | null;
+        models?: AvailableModelOption[];
+        error?: string | null;
+      };
+      const discovered = Array.isArray(data.models) ? data.models : [];
+      const currentConnected = get().opencodeConnectedIds;
+      let nextConnected = currentConnected;
+      if (nextConnected.length === 0 && discovered.length > 0) {
+        const preferred = discovered
+          .filter(
+            (m) =>
+              m.modelId === "opencode/deepseek-v4.1-flash-free" ||
+              m.modelId === "opencode/muse-ember-1.1-free" ||
+              m.modelId.toLowerCase().includes("deepseek") ||
+              m.modelId.toLowerCase().includes("muse")
+          )
+          .slice(0, 3)
+          .map((m) => m.modelId);
+        nextConnected =
+          preferred.length > 0
+            ? preferred
+            : discovered.slice(0, 2).map((m) => m.modelId);
+      }
+      const currentSelected = get().opencodeSelectedModelId;
+      const nextSelected =
+        currentSelected ||
+        nextConnected[0] ||
+        discovered[0]?.modelId ||
+        "";
+
+      persistOpenCodeLocal(nextConnected, nextSelected);
+      set({
+        opencodeInstalled: Boolean(data.installed),
+        opencodeVersion: data.version ?? null,
+        opencodeServiceUrl: data.serviceUrl ?? null,
+        opencodeModels: discovered,
+        opencodeConnectedIds: nextConnected,
+        opencodeSelectedModelId: nextSelected,
+        opencodeError: data.error ?? null,
+        opencodeLoading: false,
+      });
+    } catch {
+      set({
+        opencodeLoading: false,
+        opencodeError: "Could not query local OpenCode installation.",
+      });
+    }
+  },
+
+  connectOpenCodeModel: (modelId, activateForChat = true) => {
+    const clean = modelId.trim();
+    if (!clean) return;
+    haptic.success();
+    const { opencodeConnectedIds, availableModels } = get();
+    const nextConnected = opencodeConnectedIds.includes(clean)
+      ? opencodeConnectedIds
+      : [clean, ...opencodeConnectedIds];
+    const fullOptionId = `opencode:${clean}`;
+    const hasInAvailable = availableModels.some((m) => m.id === fullOptionId);
+    const nextAvailable = hasInAvailable
+      ? availableModels
+      : [
+          ...availableModels,
+          {
+            id: fullOptionId,
+            label: `OpenCode · ${clean}`,
+            provider: "opencode" as const,
+            modelId: clean,
+          },
+        ];
+
+    persistOpenCodeLocal(nextConnected, clean);
+    if (activateForChat) {
+      persistSelectedModel(fullOptionId);
+    }
+    set({
+      opencodeConnectedIds: nextConnected,
+      opencodeSelectedModelId: clean,
+      availableModels: nextAvailable,
+      ...(activateForChat ? { selectedModel: fullOptionId } : {}),
+    });
+  },
+
+  disconnectOpenCodeModel: (modelId) => {
+    const clean = modelId.trim();
+    if (!clean) return;
+    haptic.tap();
+    const { opencodeConnectedIds, opencodeSelectedModelId, selectedModel } =
+      get();
+    const nextConnected = opencodeConnectedIds.filter((id) => id !== clean);
+    const nextSelected =
+      opencodeSelectedModelId === clean
+        ? nextConnected[0] ?? ""
+        : opencodeSelectedModelId;
+    persistOpenCodeLocal(nextConnected, nextSelected);
+    const fullOptionId = `opencode:${clean}`;
+    const resetMainModel = selectedModel === fullOptionId;
+    if (resetMainModel) {
+      persistSelectedModel("omniroute:auto");
+    }
+    set({
+      opencodeConnectedIds: nextConnected,
+      opencodeSelectedModelId: nextSelected,
+      ...(resetMainModel ? { selectedModel: "omniroute:auto" } : {}),
+    });
+  },
+
+  setOpenCodeSelectedModel: (modelId, activateForChat = true) => {
+    const clean = modelId.trim();
+    if (!clean) return;
+    haptic.tap();
+    const { opencodeConnectedIds } = get();
+    const nextConnected = opencodeConnectedIds.includes(clean)
+      ? opencodeConnectedIds
+      : [clean, ...opencodeConnectedIds];
+    persistOpenCodeLocal(nextConnected, clean);
+    const fullOptionId = `opencode:${clean}`;
+    if (activateForChat) {
+      persistSelectedModel(fullOptionId);
+    }
+    set({
+      opencodeConnectedIds: nextConnected,
+      opencodeSelectedModelId: clean,
+      ...(activateForChat ? { selectedModel: fullOptionId } : {}),
+    });
   },
 
   setLastRoutingInfo: ({ providerUsed, modelUsed, fallbackUsed }) =>

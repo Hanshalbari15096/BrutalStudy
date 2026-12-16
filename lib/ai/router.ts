@@ -18,6 +18,7 @@ import {
   getOmniRouteConfig,
   type OmniRouteOverride,
 } from "@/lib/ai/omniroute";
+import { createOpenCodeLanguageModel } from "@/lib/ai/opencode";
 
 export interface ProviderCandidate {
   provider: string;
@@ -62,6 +63,19 @@ function resolveExplicitCandidate(
       modelId,
       model: omniModel,
       ttftTimeoutMs: 30000,
+    };
+  }
+
+  if (trimmed.startsWith("opencode:")) {
+    const modelId = trimmed.slice(9).trim();
+    if (!modelId) return null;
+    const opencodeModel = createOpenCodeLanguageModel(modelId);
+    if (!opencodeModel) return null;
+    return {
+      provider: "opencode",
+      modelId,
+      model: opencodeModel,
+      ttftTimeoutMs: 45000,
     };
   }
 

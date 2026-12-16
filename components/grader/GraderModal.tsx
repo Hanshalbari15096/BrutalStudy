@@ -1,8 +1,15 @@
 "use client";
 
-import { FileText, Upload, X } from "lucide-react";
+import { Camera, FileText, Loader2, ScanText, Trash2, Upload, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  ClipboardEvent,
+  FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { haptic } from "@/lib/haptics";
 import { MOTION_EASE_OUT } from "@/lib/motion/tokens";
 
@@ -14,6 +21,21 @@ interface GraderModalProps {
     submissionText: string;
     rubricText: string;
   }) => void;
+}
+
+interface OcrPreview {
+  id: string;
+  name: string;
+  url: string;
+}
+
+const MAX_SCAN_PDF_PAGES = 6;
+const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif"];
+
+function isImageFile(file: File): boolean {
+  if (file.type.startsWith("image/")) return true;
+  const lower = file.name.toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 async function extractPdfText(file: File): Promise<string> {
@@ -36,6 +58,41 @@ async function extractPdfText(file: File): Promise<string> {
   return pages.join("\n\n").trim();
 }
 
+async function renderPdfPagesToImages(file: File): Promise<File[]> {
+  const pdfjsLib = await import("pdfjs-dist");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+  const arrayBuffer = await file.arrayBuffer();
+  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+  const pdf = await loadingTask.promise;
+  const limit = Math.min(pdf.numPages, MAX_SCAN_PDF_PAGES);
+  const baseName = file.name.replace(/\.[^.]+$/, "") || "scanned-assignment";
+
+  const rendered: File[] = [];
+  for (let i = 1; i <= limit; i += 1) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 1.75 });
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) continue;
+
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+
+    await page.render({ canvasContext: context, viewport, canvas }).promise;
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (blob) {
+      rendered.push(
+        new File([blob], `${baseName}-page-${i}.png`, { type: "image/png" }),
+      );
+    }
+  }
+  return rendered;
+}
+
 export function GraderModal({
   isOpen,
   onClose,
@@ -46,43 +103,199 @@ export function GraderModal({
   const [rubricText, setRubricText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [extractError, setExtractError] = useState<string | null>(null);
+  const [ocrStatus, setOcrStatus] = useState<string | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [ocrPreviews, setOcrPreviews] = useState<OcrPreview[]>([]);
+  const previewsRef = useRef<OcrPreview[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const reduceMotion = useReducedMotion();
 
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  useEffect(() => {
+    previewsRef.current = ocrPreviews;
+  }, [ocrPreviews]);
+
+  useEffect(() => {
+    return () => {
+      for (const preview of previewsRef.current) {
+        URL.revokeObjectURL(preview.url);
+      }
+    };
+  }, []);
+
+  function clearPreviews() {
+    for (const preview of previewsRef.current) {
+      URL.revokeObjectURL(preview.url);
+    }
+    setOcrPreviews([]);
+  }
+
+  async function runHandwritingOcr(
+    imageFiles: File[],
+    sourceLabel: string,
+    autoTitle?: string,
+  ) {
+    if (imageFiles.length === 0) return;
+
+    const newPreviews: OcrPreview[] = imageFiles.map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${file.name}`,
+      name: file.name,
+      url: URL.createObjectURL(file),
+    }));
+    setOcrPreviews((prev) => [...prev, ...newPreviews]);
+    setOcrStatus(
+      `Scanning ${imageFiles.length} ${
+        imageFiles.length === 1 ? "page" : "pages"
+      } with OCR...`,
+    );
+
+    const formData = new FormData();
+    for (const img of imageFiles) {
+      formData.append("files", img);
+    }
+    if (title.trim() || autoTitle) {
+      formData.append("title", title.trim() || autoTitle || "");
+    }
+
+    const res = await fetch("/api/grader/ocr", {
+      method: "POST",
+      body: formData,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      text?: string;
+      providerUsed?: string;
+      pageCount?: number;
+      error?: string;
+    };
+
+    if (!res.ok || !data.text?.trim()) {
+      throw new Error(
+        data.error || "Handwriting OCR could not extract text from the image.",
+      );
+    }
+
+    const transcribed = data.text.trim();
+    setSubmissionText((prev) =>
+      prev.trim() ? `${prev.trim()}\n\n${transcribed}` : transcribed,
+    );
+    if (!title.trim() && autoTitle) {
+      setTitle(autoTitle);
+    }
+
+    const pages = data.pageCount ?? imageFiles.length;
+    const providerNote = data.providerUsed
+      ? ` · ${data.providerUsed.replace(/^[^:]+:/, "")}`
+      : "";
+    setFileName(sourceLabel);
+    setOcrStatus(
+      `OCR ready · ${pages} ${pages === 1 ? "page" : "pages"}${providerNote}`,
+    );
+  }
+
+  async function processFiles(files: File[]) {
+    if (files.length === 0) return;
 
     setExtractError(null);
     setIsExtracting(true);
-    setFileName(file.name);
 
     try {
-      const lower = file.name.toLowerCase();
-      let extracted = "";
-      if (lower.endsWith(".pdf")) {
-        extracted = await extractPdfText(file);
-      } else {
-        extracted = await file.text();
-      }
+      const imageFiles = files.filter(isImageFile);
+      const docFiles = files.filter((file) => !isImageFile(file));
 
-      if (!extracted.trim()) {
-        haptic.error();
-        setExtractError("No readable text found in that file. Please paste it manually.");
-      } else {
-        haptic.success();
-        setSubmissionText(extracted);
-        if (!title.trim()) {
-          setTitle(file.name.replace(/\.[^.]+$/, ""));
+      if (docFiles.length > 0) {
+        for (const doc of docFiles) {
+          const lower = doc.name.toLowerCase();
+          const autoTitle = doc.name.replace(/\.[^.]+$/, "");
+          if (lower.endsWith(".pdf")) {
+            setOcrStatus(`Checking text layer in ${doc.name}...`);
+            const extracted = await extractPdfText(doc);
+            if (extracted.replace(/\s+/g, "").length >= 25) {
+              setSubmissionText((prev) =>
+                prev.trim() ? `${prev.trim()}\n\n${extracted}` : extracted,
+              );
+              setFileName(doc.name);
+              setOcrStatus(`PDF text extracted (${doc.name})`);
+              if (!title.trim()) setTitle(autoTitle);
+            } else {
+              setOcrStatus(`Scanned PDF detected — rendering pages for OCR...`);
+              const pageImages = await renderPdfPagesToImages(doc);
+              if (pageImages.length === 0) {
+                throw new Error(
+                  "No readable text or renderable pages found in that PDF.",
+                );
+              }
+              await runHandwritingOcr(
+                pageImages,
+                `${doc.name} (OCR)`,
+                autoTitle,
+              );
+            }
+          } else {
+            const text = await doc.text();
+            if (!text.trim()) {
+              throw new Error(`No readable text found in "${doc.name}".`);
+            }
+            setSubmissionText((prev) =>
+              prev.trim() ? `${prev.trim()}\n\n${text.trim()}` : text.trim(),
+            );
+            setFileName(doc.name);
+            setOcrStatus(`Loaded ${doc.name}`);
+            if (!title.trim()) setTitle(autoTitle);
+          }
         }
       }
-    } catch {
+
+      if (imageFiles.length > 0) {
+        const label =
+          imageFiles.length === 1
+            ? imageFiles[0].name
+            : `${imageFiles.length} handwritten pages`;
+        const autoTitle =
+          imageFiles.length === 1
+            ? imageFiles[0].name.replace(/\.[^.]+$/, "")
+            : "Handwritten Assignment";
+        await runHandwritingOcr(imageFiles, label, autoTitle);
+      }
+
+      haptic.success();
+    } catch (error) {
       haptic.error();
-      setExtractError("Failed to read file. Try a .txt, .md, or text-based .pdf file.");
+      setOcrStatus(null);
+      setExtractError(
+        error instanceof Error
+          ? error.message
+          : "Failed to read file. Try a clear photo, .pdf, .txt, or .md file.",
+      );
     } finally {
       setIsExtracting(false);
     }
+  }
+
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    await processFiles(selected);
+  }
+
+  async function handlePaste(e: ClipboardEvent<HTMLFormElement>) {
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const pastedImages: File[] = [];
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          const ext = file.type.split("/")[1] || "png";
+          pastedImages.push(
+            new File([file], `pasted-page-${Date.now()}.${ext}`, {
+              type: file.type,
+            }),
+          );
+        }
+      }
+    }
+    if (pastedImages.length === 0) return;
+    e.preventDefault();
+    await processFiles(pastedImages);
   }
 
   function handleSubmit(e: FormEvent) {
@@ -98,7 +311,9 @@ export function GraderModal({
     setSubmissionText("");
     setRubricText("");
     setFileName(null);
+    setOcrStatus(null);
     setExtractError(null);
+    clearPreviews();
     onClose();
   }
 
@@ -136,10 +351,10 @@ export function GraderModal({
         <div className="border-b border-[#E6E2EC] bg-white px-4 py-3 flex items-center justify-between">
           <div>
             <h2 className="font-display font-bold text-sm tracking-tight text-[#141216]">
-              Assignment Grader · Upload or Paste
+              Assignment Grader · Upload, Scan, or Paste
             </h2>
             <p className="font-mono text-[11px] text-[#6B6671]">
-              Supports .txt, .md, and client-side .pdf text extraction
+              Handwriting OCR for photos &amp; scanned PDFs, plus .txt, .md, and code files
             </p>
           </div>
           <button
@@ -154,6 +369,7 @@ export function GraderModal({
 
         <form
           onSubmit={handleSubmit}
+          onPaste={(e) => void handlePaste(e)}
           className="p-4 space-y-3.5 overflow-y-auto bg-[#FAF9FB]"
         >
           <div>
@@ -174,38 +390,112 @@ export function GraderModal({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-mono text-[11px] font-bold uppercase">
-                Upload File (.txt, .md, .pdf)
+            <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+              <span className="font-mono text-[11px] font-bold uppercase text-[#141216]">
+                Upload Pages, Photos, or Docs
               </span>
-              {fileName ? (
-                <span className="rounded-md font-mono text-[10px] font-semibold bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 inline-flex items-center gap-1">
-                  <FileText className="h-3 w-3" />
-                  {fileName}
-                </span>
-              ) : null}
+              <div className="flex items-center gap-1.5">
+                {ocrStatus ? (
+                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 inline-flex items-center gap-1">
+                    {isExtracting ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <ScanText className="h-3 w-3" />
+                    )}
+                    {ocrStatus}
+                  </span>
+                ) : fileName ? (
+                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 inline-flex items-center gap-1">
+                    <FileText className="h-3 w-3" />
+                    {fileName}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.md,.pdf,.csv,.py,.js,.ts,.java,.cpp"
+              multiple
+              accept="image/*,.png,.jpg,.jpeg,.webp,.heic,.pdf,.txt,.md,.csv,.py,.js,.ts,.java,.cpp"
               onChange={(e) => void handleFileChange(e)}
               className="hidden"
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isExtracting}
-              className="brutal-btn cursor-pointer w-full bg-white py-2 px-3 text-xs inline-flex items-center justify-center gap-2"
-            >
-              <Upload className="h-4 w-4" strokeWidth={2.5} />
-              {isExtracting
-                ? "Extracting file text..."
-                : "Choose .txt / .md / .pdf File"}
-            </button>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => void handleFileChange(e)}
+              className="hidden"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isExtracting}
+                className="brutal-btn cursor-pointer w-full bg-white hover:bg-[#FAF9FB] py-2 px-3 text-xs inline-flex items-center justify-center gap-2"
+              >
+                {isExtracting ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#4B2354]" />
+                ) : (
+                  <Upload className="h-4 w-4 text-[#4B2354]" strokeWidth={2.2} />
+                )}
+                {isExtracting
+                  ? "Running Handwriting OCR..."
+                  : "Upload Handwritten Photos / PDF / Code"}
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={isExtracting}
+                className="brutal-btn cursor-pointer bg-[#F2E5F6] hover:bg-[#E7D0EE] text-[#4B2354] border-[#4B2354]/25 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Camera className="h-4 w-4" strokeWidth={2.2} />
+                Take Photo
+              </button>
+            </div>
+
+            <p className="mt-1.5 font-mono text-[10px] text-[#6B6671]">
+              Tip: Select multiple notebook pages at once, paste a screenshot (Ctrl+V), or upload a scanned PDF.
+            </p>
+
+            {ocrPreviews.length > 0 ? (
+              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1">
+                {ocrPreviews.map((preview, idx) => (
+                  <div
+                    key={preview.id}
+                    className="relative shrink-0 w-16 h-20 rounded-md border border-[#E6E2EC] overflow-hidden bg-[#FAF9FB]"
+                    title={preview.name}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={preview.url}
+                      alt={`Page ${idx + 1}: ${preview.name}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#141216]/80 text-white font-mono text-[9px] px-1">
+                      p{idx + 1}
+                    </span>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPreviews();
+                    setOcrStatus(null);
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#E6E2EC] px-2 py-1 text-[10px] font-mono text-[#6B6671] hover:text-[#141216] hover:bg-[#FAF9FB] cursor-pointer"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Clear scans
+                </button>
+              </div>
+            ) : null}
+
             {extractError ? (
-              <p className="mt-1 font-mono text-[11px] font-bold text-accent-jugaad">
+              <p className="mt-1.5 rounded-md bg-[#F2E5F6] border border-[#4B2354]/20 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#4B2354]">
                 {extractError}
               </p>
             ) : null}
@@ -215,13 +505,29 @@ export function GraderModal({
             <div className="flex items-center justify-between mb-1">
               <label
                 htmlFor="grader-submission"
-                className="font-mono text-[11px] font-bold uppercase"
+                className="font-mono text-[11px] font-bold uppercase text-[#141216]"
               >
-                Submission Text *
+                Submission Text (Review OCR before grading) *
               </label>
-              <span className="font-mono text-[10px] text-ink/70">
-                {submissionText.length} chars
-              </span>
+              <div className="flex items-center gap-2">
+                {submissionText ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmissionText("");
+                      setOcrStatus(null);
+                      setFileName(null);
+                      clearPreviews();
+                    }}
+                    className="font-mono text-[10px] text-[#4B2354] hover:underline cursor-pointer"
+                  >
+                    Clear text
+                  </button>
+                ) : null}
+                <span className="font-mono text-[10px] text-[#6B6671]">
+                  {submissionText.length} chars
+                </span>
+              </div>
             </div>
             <textarea
               id="grader-submission"
@@ -229,7 +535,7 @@ export function GraderModal({
               required
               value={submissionText}
               onChange={(e) => setSubmissionText(e.target.value)}
-              placeholder="Paste your essay, code, math derivation, or short answers here..."
+              placeholder="Upload a photo of handwritten pages, paste an image (Ctrl+V), or type/paste your answers here..."
               className="brutal-input w-full px-3 py-2 text-xs font-medium resize-y"
             />
           </div>

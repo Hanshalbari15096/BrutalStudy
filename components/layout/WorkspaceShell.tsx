@@ -27,6 +27,7 @@ import { GraderModal } from "@/components/grader/GraderModal";
 import { GradeScorecard } from "@/components/grader/GradeScorecard";
 import { JugaadBanner } from "@/components/jugaad/JugaadBanner";
 import { MemoryDrawer } from "@/components/memory/MemoryDrawer";
+import { OpenCodeWidget } from "@/components/opencode/OpenCodeWidget";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 import { FlashcardDeck } from "@/components/study/FlashcardDeck";
 import { StudyPlanCard } from "@/components/study/StudyPlanCard";
@@ -320,6 +321,7 @@ export function WorkspaceShell() {
     fccBaseUrl,
     fccBaseUrlOverride,
     fccAuthTokenOverride,
+    opencodeInstalled,
     hasDirectProviders,
     lastProviderUsed,
     lastModelUsed,
@@ -399,13 +401,16 @@ export function WorkspaceShell() {
         : "GATEWAY PROXY"
       : selectedModel
           .replace(/^omniroute:/i, "OmniRoute : ")
+          .replace(/^opencode:/i, "OpenCode · ")
           .replace(/^fcc:/i, "FCC · "));
   const isModelStandby =
     !hasDirectProviders &&
     !omniReachable &&
     !fccReachable &&
+    !(selectedModel.startsWith("opencode:") && opencodeInstalled) &&
     (selectedModel === "auto" ||
       selectedModel.startsWith("omniroute:") ||
+      selectedModel.startsWith("opencode:") ||
       selectedModel.startsWith("fcc:"));
 
   const ttftBadgeClass =
@@ -684,19 +689,25 @@ export function WorkspaceShell() {
               Study Workspace
             </div>
             <div className="font-mono text-[9px] text-white/50 truncate">
-              {omniReachable
-                ? "OmniRoute Live"
-                : fccReachable
-                  ? "FCC Proxy Live"
-                  : hasDirectProviders
-                    ? "Cloud API Ready"
-                    : "Gateway Standby"}
+              {selectedModel.startsWith("opencode:") && opencodeInstalled
+                ? "OpenCode Live"
+                : omniReachable
+                  ? "OmniRoute Live"
+                  : fccReachable
+                    ? "FCC Proxy Live"
+                    : hasDirectProviders
+                      ? "Cloud API Ready"
+                      : "Gateway Standby"}
             </div>
           </div>
         </div>
         <span
           className={`h-2 w-2 rounded-full shrink-0 ${
-            omniReachable || fccReachable ? "bg-[#C79CD4]" : "bg-white/25"
+            omniReachable ||
+            fccReachable ||
+            (selectedModel.startsWith("opencode:") && opencodeInstalled)
+              ? "bg-[#C79CD4]"
+              : "bg-white/25"
           }`}
         />
       </div>
@@ -738,6 +749,16 @@ export function WorkspaceShell() {
   const rightRailContent = (
     <div className="flex flex-col h-full bg-[#FAF9FB] p-3 space-y-3 overflow-y-auto overscroll-contain-panel">
       <PomodoroWidget onOpenTodo={() => setRightRailTab("plans")} />
+
+      <OpenCodeWidget
+        onSendOutputToChat={(ocPrompt, ocOutput, ocModelId) => {
+          setExternalDispatch((prev) => ({
+            seq: (prev?.seq ?? 0) + 1,
+            prompt: `OpenCode (${ocModelId}) completed task "${ocPrompt}":\n\n${ocOutput}\n\nPlease summarize key takeaways or help me continue from this.`,
+          }));
+          setMobileRightOpen(false);
+        }}
+      />
 
       <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E6E2EC] bg-[#F3F1F5] p-1">
         {rightTabs.map((tab) => {
@@ -920,9 +941,11 @@ export function WorkspaceShell() {
                     <option key={opt.id} value={opt.id}>
                       {opt.provider === "omniroute"
                         ? `OmniRoute : ${opt.modelId}`
-                        : opt.provider === "fcc"
-                          ? `FCC : ${opt.modelId}`
-                          : opt.label}
+                        : opt.provider === "opencode"
+                          ? `OpenCode : ${opt.modelId}`
+                          : opt.provider === "fcc"
+                            ? `FCC : ${opt.modelId}`
+                            : opt.label}
                     </option>
                   ))
                 )}

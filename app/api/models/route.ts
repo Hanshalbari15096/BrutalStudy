@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { discoverFccModels, type AvailableModelOption } from "@/lib/ai/fcc";
 import { discoverOmniRouteModels } from "@/lib/ai/omniroute";
+import { discoverOpenCodeModels } from "@/lib/ai/opencode";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   const hasGroq = Boolean(process.env.GROQ_API_KEY);
   const hasDirectProviders = hasGoogle || hasOpenai || hasGroq;
 
-  const [omni, fcc] = await Promise.all([
+  const [omni, fcc, opencode] = await Promise.all([
     discoverOmniRouteModels(
       {
         baseUrl: omniUrlParam,
@@ -32,6 +33,7 @@ export async function GET(req: Request) {
       },
       searchQuery
     ),
+    discoverOpenCodeModels({ query: searchQuery }),
   ]);
 
   const autoLabel = omni.configured
@@ -94,6 +96,9 @@ export async function GET(req: Request) {
   }
 
   models.push(...fcc.models);
+  if (opencode.models.length > 0) {
+    models.push(...opencode.models.slice(0, 20));
+  }
 
   return NextResponse.json({
     omniReachable: omni.reachable,
@@ -105,7 +110,12 @@ export async function GET(req: Request) {
     fccReachable: fcc.reachable,
     fccConfigured: fcc.configured,
     fccBaseUrl: fcc.baseUrl,
-    totalRemoteModels: omni.totalRemoteModels + fcc.totalRemoteModels,
+    opencodeInstalled: opencode.installed,
+    opencodeVersion: opencode.version,
+    opencodeServiceUrl: opencode.serviceUrl,
+    opencodeTotalModels: opencode.totalModels,
+    totalRemoteModels:
+      omni.totalRemoteModels + fcc.totalRemoteModels + opencode.totalModels,
     fccError: fcc.error ?? null,
     hasDirectProviders,
     models,
