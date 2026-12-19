@@ -71,15 +71,10 @@ function mapDictationLang(preferredLanguage: string): string {
   switch (preferredLanguage) {
     case "Hindi":
       return "hi-IN";
-    case "Marathi":
-      return "mr-IN";
     case "Hinglish":
     case "English":
-      return "en-IN";
     default:
-      return typeof navigator !== "undefined" && navigator.language
-        ? navigator.language
-        : "en-IN";
+      return "en-IN";
   }
 }
 
@@ -94,6 +89,7 @@ interface CommandInputProps {
   activeRole: StudyRoleId;
   preferredLanguage: string;
   activeModelShort?: string;
+  draftRequest?: { seq: number; text: string } | null;
   centered?: boolean;
   isBusy: boolean;
   onSelectRole: (role: StudyRoleId) => void;
@@ -111,7 +107,6 @@ function parseVoiceLangHint(raw: string): string | undefined {
   if (token === "en" || token === "english") return "English";
   if (token === "hi" || token === "hindi") return "Hindi";
   if (token === "hinglish") return "Hinglish";
-  if (token === "mr" || token === "marathi") return "Marathi";
   if (token === "auto") return "Auto";
   return undefined;
 }
@@ -120,6 +115,7 @@ export function CommandInput({
   activeRole,
   preferredLanguage,
   activeModelShort,
+  draftRequest,
   centered = false,
   isBusy,
   onSelectRole,
@@ -145,6 +141,23 @@ export function CommandInput({
   const audioChunksRef = useRef<Blob[]>([]);
   const baseInputRef = useRef<string>("");
   const finalizedTextRef = useRef<string>("");
+  const lastDraftSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (draftRequest && draftRequest.seq > lastDraftSeqRef.current) {
+      lastDraftSeqRef.current = draftRequest.seq;
+      setInput(draftRequest.text);
+      setDismissedMenu(true);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          const len = draftRequest.text.length;
+          el.setSelectionRange(len, len);
+        }
+      });
+    }
+  }, [draftRequest]);
 
   useEffect(() => {
     return () => {

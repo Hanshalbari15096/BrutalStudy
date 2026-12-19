@@ -111,6 +111,39 @@ export function createOmniRouteLanguageModel(
   return provider.chat(modelId);
 }
 
+/**
+ * Probes whether an OmniRoute server is actively configured AND reachable.
+ * Used by Voice Tutor routes so Gemini API key is ONLY used when no OmniRoute is present.
+ */
+export async function isOmniRoutePresent(
+  override?: OmniRouteOverride,
+  timeoutMs = 1500
+): Promise<{ present: boolean; cfg: OmniRouteConfig }> {
+  const cfg = getOmniRouteConfig(override);
+  if (!cfg.enabled || !cfg.v1BaseUrl || !cfg.apiKey) {
+    return { present: false, cfg };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${cfg.v1BaseUrl}/models`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${cfg.apiKey}`,
+        "ngrok-skip-browser-warning": "1",
+      },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    return { present: res.ok, cfg };
+  } catch {
+    return { present: false, cfg };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const STANDARD_OMNIROUTE_MODELS = [
   "auto",
   "auto/best-fast",

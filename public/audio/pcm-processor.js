@@ -4,6 +4,8 @@ class Pcm16kProcessor extends AudioWorkletProcessor {
     this._buffer = [];
     this._targetSampleRate = 16000;
     this._chunkSamples = 320; // 20ms at 16kHz
+    this._readPos = 0; // continuous fractional phase across process() blocks
+    this._prevSample = 0;
   }
 
   process(inputs) {
@@ -20,17 +22,26 @@ class Pcm16kProcessor extends AudioWorkletProcessor {
         this._buffer.push(channelData[i]);
       }
     } else {
-      // Linear downsampling to 16kHz when hardware context runs at 44.1kHz / 48kHz
-      const outLength = Math.floor(channelData.length / ratio);
-      for (let i = 0; i < outLength; i += 1) {
-        const srcPos = i * ratio;
-        const idx0 = Math.floor(srcPos);
-        const idx1 = Math.min(idx0 + 1, channelData.length - 1);
-        const frac = srcPos - idx0;
-        const sample =
-          channelData[idx0] * (1 - frac) + channelData[idx1] * frac;
-        this._buffer.push(sample);
+      // Seamless linear resampling with continuous fractional phase accumulator
+      // prevents dropped samples, pitch wobble, and crackle at 44.1kHz / 48kHz.
+      let pos = this._readPos;
+      const len = channelData.length;
+
+      while (pos < len) {
+        const idx0 = Math.floor(pos);
+        const frac = pos - idx0;
+        const s0 = idx0 < 0 ? this._prevSample : channelData[idx0];
+        const idx1 = idx0 + 1;
+        const s1 =
+          idx1 < len
+            ? channelData[idx1]
+            : channelData[len - 1];
+        this._buffer.push(s0 * (1 - frac) + s1 * frac);
+        pos += ratio;
       }
+
+      this._readPos = pos - len;
+      this._prevSample = channelData[len - 1];
     }
 
     while (this._buffer.length >= this._chunkSamples) {

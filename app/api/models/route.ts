@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       },
       searchQuery
     ),
-    discoverOpenCodeModels({ query: searchQuery }),
+    discoverOpenCodeModels({ query: searchQuery, fastOnly: true }),
   ]);
 
   const autoLabel = omni.configured

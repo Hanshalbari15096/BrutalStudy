@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Layers, Plus, Trash2 } from "lucide-react";
+import { Eye, Layers, Plus, Sparkles, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormEvent, useState } from "react";
 import type { DbRevisionCard } from "@/lib/db/types";
@@ -17,6 +17,7 @@ interface FlashcardDeckProps {
   }) => Promise<void>;
   onGradeCard: (cardId: string, quality: number) => Promise<void>;
   onDeleteCard: (cardId: string) => Promise<void>;
+  onOpenVisualStudio?: () => void;
 }
 
 function formatDueBadge(nextReviewAt: string): { text: string; isDue: boolean } {
@@ -37,6 +38,7 @@ export function FlashcardDeck({
   onCreateCard,
   onGradeCard,
   onDeleteCard,
+  onOpenVisualStudio,
 }: FlashcardDeckProps) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -95,6 +97,17 @@ export function FlashcardDeck({
           SM-2 Deck
         </span>
         <div className="flex items-center gap-1.5">
+          {onOpenVisualStudio ? (
+            <button
+              type="button"
+              onClick={onOpenVisualStudio}
+              title="Make visual flashcards from handwritten notes"
+              className="rounded-md bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2 py-0.5 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="h-3 w-3" />
+              Visual
+            </button>
+          ) : null}
           <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] font-mono text-[10px] font-semibold px-1.5 py-0.5 uppercase">
             {dueCards.length} due / {cards.length}
           </span>

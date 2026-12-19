@@ -42,6 +42,14 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-dvh bg-canvas text-ink font-sans antialiased selection:bg-[#F2E5F6] selection:text-[#4B2354]">
         <MotionProvider>{children}</MotionProvider>
       </body>

@@ -1,5 +1,6 @@
 import { Behavior, GoogleGenAI, Modality, Type } from "@google/genai";
 import { NextResponse } from "next/server";
+import { isOmniRoutePresent } from "@/lib/ai/omniroute";
 import { buildSystemPrompt } from "@/lib/ai/prompts";
 import { getOrCreateGuestSession } from "@/lib/auth/guestSession";
 import { getHotChatCache } from "@/lib/db/redis";
@@ -24,6 +25,37 @@ export async function POST(req: Request) {
     return session.attachCookie(rateLimitExceededResponse(rl));
   }
 
+  let body: {
+    chatId?: string | null;
+    preferredLanguage?: string;
+    omniBaseUrl?: string | null;
+    omniApiKey?: string | null;
+  } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    // allow empty JSON body
+  }
+
+  // Strict routing rule: rely on Gemini API key IF AND ONLY IF no OmniRoute is present.
+  const omniCheck = await isOmniRoutePresent({
+    baseUrl: body.omniBaseUrl,
+    apiKey: body.omniApiKey,
+  });
+  if (omniCheck.present) {
+    return session.attachCookie(
+      NextResponse.json(
+        {
+          useOmniRoute: true,
+          providerUsed: "omniroute",
+          message:
+            "OmniRoute is active — Voice Tutor is using OmniRoute instead of your Gemini key.",
+        },
+        { status: 200, headers: rateLimitHeaders(rl) }
+      )
+    );
+  }
+
   const apiKey =
     process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -31,25 +63,18 @@ export async function POST(req: Request) {
       NextResponse.json(
         {
           error:
-            "GOOGLE_GENERATIVE_AI_API_KEY is missing. Add it to .env.local to mint ephemeral voice tokens.",
+            "No OmniRoute server is present and GOOGLE_GENERATIVE_AI_API_KEY is missing. Start OmniRoute or add your Gemini key to .env.local.",
         },
         { status: 500, headers: rateLimitHeaders(rl) }
       )
     );
   }
 
-  let body: { chatId?: string | null; preferredLanguage?: string } = {};
-  try {
-    body = (await req.json()) as typeof body;
-  } catch {
-    // allow empty JSON body
-  }
-
   const chatId = isUuid(body.chatId) ? body.chatId : null;
   const preferredLanguage =
     typeof body.preferredLanguage === "string" && body.preferredLanguage.trim()
       ? body.preferredLanguage.trim()
-      : "Auto (mirror student's spoken language: English, Hindi, Hinglish, Marathi)";
+      : "Auto (stick to English, Hindi, or Hinglish)";
 
   // Fast parallel context read (< 50ms): Redis hot cache + global facts
   const [hotCache, facts] = await Promise.all([
@@ -179,6 +204,7 @@ export async function POST(req: Request) {
           model: liveModel,
           apiVersion: "v1alpha",
           preferredLanguage,
+          providerUsed: "gemini",
           expiresInSeconds: 60,
         },
         { headers: rateLimitHeaders(rl) }

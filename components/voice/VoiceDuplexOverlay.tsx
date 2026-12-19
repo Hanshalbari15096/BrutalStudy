@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Check,
+  Copy,
   Mic,
   MicOff,
   PhoneOff,
@@ -25,6 +27,7 @@ interface VoiceDuplexOverlayProps {
   preferredLanguage: string;
   onChangeLanguage: (language: string) => void;
   onClose: () => void;
+  onSaveNotesToChat?: (notesText: string) => void;
   onVoiceToolCall: (
     name: string,
     args: Record<string, unknown>
@@ -32,12 +35,20 @@ interface VoiceDuplexOverlayProps {
 }
 
 const VOICE_LANGUAGES = [
-  { id: "Auto", label: "AUTO" },
+  { id: "Auto", label: "AUTO (EN/HI)" },
   { id: "English", label: "EN" },
   { id: "Hindi", label: "HI" },
   { id: "Hinglish", label: "HINGLISH" },
-  { id: "Marathi", label: "MR" },
 ];
+
+function mergeTranscriptText(prev: string, incoming: string): string {
+  if (!prev) return incoming.trimStart();
+  if (!incoming) return prev;
+  if (/^[\s.,!?;:)'"\]]/.test(incoming) || /[\s(\["']$/.test(prev)) {
+    return `${prev}${incoming}`;
+  }
+  return `${prev}${incoming}`;
+}
 
 const STATE_PILL: Record<
   DuplexState,
@@ -60,6 +71,7 @@ export function VoiceDuplexOverlay({
   preferredLanguage,
   onChangeLanguage,
   onClose,
+  onSaveNotesToChat,
   onVoiceToolCall,
 }: VoiceDuplexOverlayProps) {
   const [duplexState, setDuplexState] = useState<DuplexState>("idle");
@@ -71,16 +83,63 @@ export function VoiceDuplexOverlay({
   const [transcript, setTranscript] = useState<VoiceTranscriptEntry[]>([]);
   const [bars, setBars] = useState<number[]>([0.15, 0.2, 0.15, 0.2, 0.15]);
   const [quickText, setQuickText] = useState("");
+  const [copiedNotes, setCopiedNotes] = useState(false);
+  const [activeProvider, setActiveProvider] = useState<"omniroute" | "gemini" | null>(null);
+  const [providerNote, setProviderNote] = useState<string | null>(null);
 
   const engineRef = useRef<VoiceDuplexEngine | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const pttChunksRef = useRef<Blob[]>([]);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const autoStartedOpenRef = useRef(false);
+  const streamingSpeakerRef = useRef<"user" | "assistant" | null>(null);
+  const onVoiceToolCallRef = useRef(onVoiceToolCall);
   const reduceMotion = useReducedMotion();
 
+  useEffect(() => {
+    onVoiceToolCallRef.current = onVoiceToolCall;
+  }, [onVoiceToolCall]);
+
   const appendTranscript = useCallback((entry: VoiceTranscriptEntry) => {
-    setTranscript((prev) => [...prev.slice(-40), entry]);
+    setTranscript((prev) => {
+      if (entry.isDelta && (entry.speaker === "assistant" || entry.speaker === "user")) {
+        const last = prev[prev.length - 1];
+        if (
+          last &&
+          last.speaker === entry.speaker &&
+          streamingSpeakerRef.current === entry.speaker
+        ) {
+          const updated: VoiceTranscriptEntry = {
+            ...last,
+            text: mergeTranscriptText(last.text, entry.text),
+            timestamp: entry.timestamp,
+          };
+          return [...prev.slice(0, -1), updated];
+        }
+        streamingSpeakerRef.current = entry.speaker;
+        const cleanStart = entry.text.trimStart();
+        if (!cleanStart) return prev;
+        return [...prev.slice(-40), { ...entry, text: cleanStart }];
+      }
+
+      if (!entry.isDelta && entry.speaker === "assistant") {
+        // If two consecutive non-delta tutor notes arrive without an intervening user turn, keep them in one flowing note
+        const last = prev[prev.length - 1];
+        if (last && last.speaker === "assistant") {
+          return [
+            ...prev.slice(0, -1),
+            {
+              ...last,
+              text: `${last.text.trimEnd()}\n${entry.text.trim()}`,
+              timestamp: entry.timestamp,
+            },
+          ];
+        }
+      }
+
+      streamingSpeakerRef.current = null;
+      return [...prev.slice(-40), entry];
+    });
   }, []);
 
   useEffect(() => {
@@ -112,6 +171,7 @@ export function VoiceDuplexOverlay({
     async (langOverride?: string) => {
       haptic.start();
       setErrorMsg(null);
+      setProviderNote(null);
       setIsPushToTalk(false);
 
       if (!engineRef.current) {
@@ -123,7 +183,19 @@ export function VoiceDuplexOverlay({
             setDuplexState(next);
           },
           onTranscript: appendTranscript,
-          onToolCall: onVoiceToolCall,
+          onTurnComplete: () => {
+            streamingSpeakerRef.current = null;
+          },
+          onToolCall: (name, args) => onVoiceToolCallRef.current(name, args),
+          onProviderResolved: (prov) => {
+            setActiveProvider(prov);
+          },
+          onUseOmniRoute: (msg) => {
+            setActiveProvider("omniroute");
+            setProviderNote(msg);
+            setIsPushToTalk(true);
+            setErrorMsg(null);
+          },
           onError: (msg, suggestPtt) => {
             haptic.error();
             setErrorMsg(msg);
@@ -139,7 +211,7 @@ export function VoiceDuplexOverlay({
         preferredLanguage: langOverride ?? preferredLanguage,
       });
     },
-    [appendTranscript, chatId, onVoiceToolCall, preferredLanguage]
+    [appendTranscript, chatId, preferredLanguage]
   );
 
   // Auto-enable mic & Voice Tutor session whenever the overlay opens
@@ -186,12 +258,17 @@ export function VoiceDuplexOverlay({
       });
       const data = (await res.json()) as {
         replyText?: string;
+        providerUsed?: "omniroute" | "gemini";
         toolResults?: Array<{
           toolName: string;
           output: Record<string, unknown>;
         }>;
         error?: string;
       };
+
+      if (data.providerUsed) {
+        setActiveProvider(data.providerUsed);
+      }
 
       if (!res.ok) {
         throw new Error(data.error || "Push-to-Talk request failed.");
@@ -222,10 +299,8 @@ export function VoiceDuplexOverlay({
           const utterance = new SpeechSynthesisUtterance(data.replyText);
           if (preferredLanguage === "Hindi" || preferredLanguage === "Hinglish") {
             utterance.lang = "hi-IN";
-          } else if (preferredLanguage === "Marathi") {
-            utterance.lang = "mr-IN";
           } else {
-            utterance.lang = "en-US";
+            utterance.lang = "en-IN";
           }
           window.speechSynthesis.speak(utterance);
         }
@@ -264,6 +339,10 @@ export function VoiceDuplexOverlay({
         const blob = new Blob(pttChunksRef.current, {
           type: recorder.mimeType || "audio/webm",
         });
+        if (blob.size < 1000) {
+          setErrorMsg("Recording too short. Click once to start speaking, then click again to send.");
+          return;
+        }
         appendTranscript({
           id: crypto.randomUUID(),
           speaker: "user",
@@ -366,6 +445,22 @@ export function VoiceDuplexOverlay({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {activeProvider ? (
+              <span
+                title={
+                  activeProvider === "omniroute"
+                    ? "OmniRoute detected — Gemini API key is bypassed"
+                    : "No OmniRoute detected — using Gemini API key fallback"
+                }
+                className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                  activeProvider === "omniroute"
+                    ? "bg-[#F2E5F6] text-[#4B2354]"
+                    : "bg-[#ECFDF5] text-[#047857]"
+                }`}
+              >
+                {activeProvider === "omniroute" ? "OmniRoute" : "Gemini Key"}
+              </span>
+            ) : null}
             <span
               className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${stateBadge.badgeClass}`}
             >
@@ -497,10 +592,7 @@ export function VoiceDuplexOverlay({
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onMouseDown={() => void startPttRecording()}
-                onMouseUp={stopPttRecording}
-                onTouchStart={() => void startPttRecording()}
-                onTouchEnd={stopPttRecording}
+                aria-pressed={isRecordingPtt}
                 onClick={() => {
                   if (isRecordingPtt) {
                     stopPttRecording();
@@ -519,8 +611,8 @@ export function VoiceDuplexOverlay({
                 {isProcessingPtt
                   ? "Processing Audio..."
                   : isRecordingPtt
-                    ? "Release / Click to Send"
-                    : "Hold or Click to Speak"}
+                    ? "Stop & Send"
+                    : "Click to Speak"}
               </button>
             </div>
           )}
@@ -542,6 +634,12 @@ export function VoiceDuplexOverlay({
               : "Switch to Push-to-Talk"}
           </button>
 
+          {providerNote ? (
+            <div className="w-full rounded-lg border border-[#DEC6E6] bg-[#F2E5F6] text-[#4B2354] px-3 py-2 font-mono text-[11px]">
+              {providerNote}
+            </div>
+          ) : null}
+
           {errorMsg ? (
             <div className="w-full rounded-lg border border-[#4B2354] bg-[#2E1434] text-white px-3 py-2 font-mono text-[11px]">
               {errorMsg}
@@ -549,34 +647,105 @@ export function VoiceDuplexOverlay({
           ) : null}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-2 bg-white min-h-[150px] max-h-[220px]">
+        <div className="flex-1 overflow-y-auto p-3.5 bg-white min-h-[160px] max-h-[250px] space-y-2.5">
           {transcript.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#DCD6E6] bg-[#FAF9FB] p-3 text-xs text-[#6B6671]">
-              Speak naturally in English, Hindi, Hinglish, or Marathi—or say{" "}
+              Speak naturally in English, Hindi, or Hinglish—or say{" "}
               <strong className="text-[#141216]">&ldquo;Start a 25-minute Pomodoro&rdquo;</strong> to trigger the live timer.
             </div>
           ) : (
-            transcript.map((item) => (
-              <div
-                key={item.id}
-                className={`rounded-xl border px-3 py-2 text-xs ${
-                  item.speaker === "user"
-                    ? "border-[#E6E2EC] bg-[#FAF9FB] ml-6 font-medium text-[#141216]"
-                    : item.speaker === "tool"
-                      ? "border-[#DEC6E6] bg-[#F2E5F6] text-[#4B2354] font-mono text-[11px] font-medium"
-                      : "border-[#E6E2EC] bg-white mr-6 text-[#141216]"
-                }`}
-              >
-                <span className="font-mono text-[10px] font-semibold uppercase mr-1.5 text-[#4B2354]">
-                  {item.speaker === "user"
-                    ? "You:"
-                    : item.speaker === "tool"
-                      ? "Tool:"
-                      : "Tutor:"}
+            <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#E6E2EC]">
+                <span className="font-mono text-[10px] font-semibold uppercase text-[#4B2354]">
+                  Tutor Notes · Live Flow
                 </span>
-                {item.text}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const flowText = transcript
+                        .map((item) =>
+                          item.speaker === "assistant"
+                            ? item.text
+                            : item.speaker === "user"
+                              ? `You: ${item.text}`
+                              : `[${item.text}]`
+                        )
+                        .join("\n\n");
+                      void navigator.clipboard?.writeText(flowText).then(() => {
+                        haptic.tap();
+                        setCopiedNotes(true);
+                        window.setTimeout(() => setCopiedNotes(false), 1500);
+                      });
+                    }}
+                    className="rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedNotes ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#166534]" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Copy
+                      </>
+                    )}
+                  </button>
+                  {onSaveNotesToChat ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tutorOnly = transcript
+                          .filter((item) => item.speaker === "assistant")
+                          .map((item) => item.text.trim())
+                          .filter(Boolean)
+                          .join("\n\n");
+                        if (!tutorOnly) return;
+                        haptic.success();
+                        onSaveNotesToChat(tutorOnly);
+                        void stopLiveSession();
+                        onClose();
+                      }}
+                      className="rounded-md border border-[#DEC6E6] bg-[#F2E5F6] hover:bg-[#E7D0EE] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4B2354] cursor-pointer"
+                    >
+                      Save to Chat
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            ))
+
+              <div className="space-y-2 text-[13px] leading-relaxed text-[#141216]">
+                {transcript.map((item) => {
+                  if (item.speaker === "user") {
+                    return (
+                      <div
+                        key={item.id}
+                        className="text-xs text-[#6B6671] italic border-l-2 border-[#DEC6E6] pl-2.5 py-0.5"
+                      >
+                        <span className="font-mono text-[10px] not-italic font-semibold uppercase text-[#4B2354] mr-1.5">
+                          You:
+                        </span>
+                        {item.text}
+                      </div>
+                    );
+                  }
+                  if (item.speaker === "tool") {
+                    return (
+                      <div
+                        key={item.id}
+                        className="inline-flex items-center rounded-md border border-[#DEC6E6] bg-[#F2E5F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#4B2354]"
+                      >
+                        {item.text}
+                      </div>
+                    );
+                  }
+                  return (
+                    <p key={item.id} className="whitespace-pre-wrap text-[#141216]">
+                      {item.text}
+                    </p>
+                  );
+                })}
+              </div>
+            </div>
           )}
           <div ref={transcriptEndRef} />
         </div>

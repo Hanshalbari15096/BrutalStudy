@@ -1,6 +1,14 @@
 "use client";
 
-import { Ban, Check, Copy, Flame, Printer } from "lucide-react";
+import {
+  Ban,
+  Check,
+  CheckSquare,
+  Copy,
+  Flame,
+  Printer,
+  Square,
+} from "lucide-react";
 import { useState } from "react";
 import type { JugaadCheatsheet } from "@/lib/db/types";
 import { haptic } from "@/lib/haptics";
@@ -11,6 +19,8 @@ interface JugaadCramCardProps {
 
 export function JugaadCramCard({ cheatsheet }: JugaadCramCardProps) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [checkedTodo, setCheckedTodo] = useState<Record<number, boolean>>({});
+  const [checkedAvoid, setCheckedAvoid] = useState<Record<number, boolean>>({});
 
   function handleCopyFormula(text: string, idx: number) {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -27,6 +37,19 @@ export function JugaadCramCard({ cheatsheet }: JugaadCramCardProps) {
       window.print();
     }
   }
+
+  function toggleTodo(idx: number) {
+    haptic.tap();
+    setCheckedTodo((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  }
+
+  function toggleAvoid(idx: number) {
+    haptic.tap();
+    setCheckedAvoid((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  }
+
+  const todoDoneCount = Object.values(checkedTodo).filter(Boolean).length;
+  const avoidDoneCount = Object.values(checkedAvoid).filter(Boolean).length;
 
   return (
     <div className="printable-jugaad-sheet brutal-card overflow-hidden">
@@ -60,6 +83,100 @@ export function JugaadCramCard({ cheatsheet }: JugaadCramCardProps) {
       </div>
 
       <div className="p-4 space-y-4 bg-[#FAF9FB]">
+        {/* Interactive Checklist: Things to Do & Things to Avoid */}
+        <div className="grid gap-3 md:grid-cols-2 break-inside-avoid">
+          {/* Things to Do */}
+          <div className="rounded-xl border border-[#E6DCEB] bg-white p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-mono text-[11px] font-semibold uppercase flex items-center gap-1.5 text-[#047857]">
+                <CheckSquare className="h-3.5 w-3.5" />
+                Things to Do
+              </div>
+              <span className="font-mono text-[10px] font-semibold text-[#6B6671]">
+                {todoDoneCount}/{cheatsheet.tier1_must_do.length}
+              </span>
+            </div>
+
+            <ul className="space-y-1.5">
+              {cheatsheet.tier1_must_do.map((item, idx) => {
+                const done = Boolean(checkedTodo[idx]);
+                return (
+                  <li key={`todo-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleTodo(idx)}
+                      className={`w-full text-left rounded-lg border px-2.5 py-1.5 text-xs flex items-start gap-2 cursor-pointer transition-colors ${
+                        done
+                          ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                          : "border-[#E6E2EC] bg-[#FAF9FB] text-[#141216] hover:border-[#4B2354]/30"
+                      }`}
+                    >
+                      {done ? (
+                        <CheckSquare className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
+                      ) : (
+                        <Square className="h-3.5 w-3.5 text-[#9B6EA8] shrink-0 mt-0.5" />
+                      )}
+                      <span className={done ? "line-through opacity-80" : "font-medium"}>
+                        {item.topic}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Things to Avoid */}
+          <div className="rounded-xl border border-[#E6E2EC] bg-white p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-mono text-[11px] font-semibold uppercase flex items-center gap-1.5 text-[#B91C1C]">
+                <Ban className="h-3.5 w-3.5" />
+                Things to Avoid
+              </div>
+              {cheatsheet.skip_list.length > 0 ? (
+                <span className="font-mono text-[10px] font-semibold text-[#6B6671]">
+                  {avoidDoneCount}/{cheatsheet.skip_list.length}
+                </span>
+              ) : null}
+            </div>
+
+            {cheatsheet.skip_list.length > 0 ? (
+              <ul className="space-y-1.5">
+                {cheatsheet.skip_list.map((skipItem, sIdx) => {
+                  const checked = Boolean(checkedAvoid[sIdx]);
+                  return (
+                    <li key={`avoid-${sIdx}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleAvoid(sIdx)}
+                        className={`w-full text-left rounded-lg border px-2.5 py-1.5 text-xs flex items-start gap-2 cursor-pointer transition-colors ${
+                          checked
+                            ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+                            : "border-[#E6E2EC] bg-[#FAF9FB] text-[#6B6671] hover:border-[#DC2626]/30"
+                        }`}
+                      >
+                        {checked ? (
+                          <CheckSquare className="h-3.5 w-3.5 text-[#DC2626] shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5 text-[#B5AFC0] shrink-0 mt-0.5" />
+                        )}
+                        <span className={checked ? "line-through opacity-80" : "font-medium"}>
+                          {skipItem}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-xs text-[#6B6671]">
+                No low-ROI topics flagged to skip for this subject.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Tier 1 Must-Do Cards (Keywords removed) */}
         <div className="space-y-3">
           <div className="font-mono text-[11px] font-semibold uppercase flex items-center gap-2 text-[#6B6671]">
             <span className="rounded bg-[#4B2354] text-white px-2 py-0.5">
@@ -76,22 +193,6 @@ export function JugaadCramCard({ cheatsheet }: JugaadCramCardProps) {
               >
                 <div className="font-display font-semibold text-sm text-[#141216] border-b border-[#F0ECF5] pb-1.5">
                   {idx + 1}. {item.topic}
-                </div>
-
-                <div className="space-y-1">
-                  <div className="font-mono text-[10px] font-semibold uppercase text-[#6B6671]">
-                    Mark-Fetching Keywords
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {item.keywords.map((kw, kIdx) => (
-                      <span
-                        key={kIdx}
-                        className="rounded bg-[#141216] text-white px-2 py-0.5 font-mono text-[11px] font-medium"
-                      >
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="rounded-lg border border-[#E6DCEB] bg-[#F2E5F6]/60 p-2.5 space-y-0.5">
@@ -136,25 +237,6 @@ export function JugaadCramCard({ cheatsheet }: JugaadCramCardProps) {
             ))}
           </div>
         </div>
-
-        {cheatsheet.skip_list.length > 0 ? (
-          <div className="rounded-xl border border-[#E6E2EC] bg-white p-3.5 space-y-2 break-inside-avoid">
-            <div className="font-mono text-xs font-semibold uppercase flex items-center gap-1.5 text-[#4B2354]">
-              <Ban className="h-4 w-4" />
-              Skip List (Low ROI — safe to ignore)
-            </div>
-            <ul className="grid gap-1.5 sm:grid-cols-2">
-              {cheatsheet.skip_list.map((skipItem, sIdx) => (
-                <li
-                  key={sIdx}
-                  className="rounded-lg border border-[#E6E2EC] bg-[#FAF9FB] px-2.5 py-1.5 font-mono text-xs line-through text-[#6B6671]"
-                >
-                  {skipItem}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
       </div>
     </div>
   );

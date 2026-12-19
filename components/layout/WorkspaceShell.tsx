@@ -6,12 +6,14 @@ import {
   Award,
   Brain,
   Calendar,
+  ClipboardCheck,
   Layers,
   Menu,
   Mic,
   PanelRightClose,
   PanelRightOpen,
   Plus,
+  Sparkles,
   Trash2,
   Upload,
   Vibrate,
@@ -30,6 +32,8 @@ import { MemoryDrawer } from "@/components/memory/MemoryDrawer";
 import { OpenCodeWidget } from "@/components/opencode/OpenCodeWidget";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 import { FlashcardDeck } from "@/components/study/FlashcardDeck";
+import { QuizStudio } from "@/components/study/QuizStudio";
+import { VisualFlashcardStudio } from "@/components/study/VisualFlashcardStudio";
 import { StudyPlanCard } from "@/components/study/StudyPlanCard";
 import { VoiceDuplexOverlay } from "@/components/voice/VoiceDuplexOverlay";
 import {
@@ -146,11 +150,25 @@ function ThreadChatPane({
     [onRecordRouting]
   );
 
-  const { messages, setMessages, sendMessage, status, error, stop } = useChat({
+  const {
+    messages,
+    setMessages,
+    sendMessage,
+    clearError,
+    status,
+    error,
+    stop,
+  } = useChat({
     id: thread.id,
     messages: thread.messages,
     transport,
   });
+
+  const [draftRequest, setDraftRequest] = useState<{
+    seq: number;
+    text: string;
+  } | null>(null);
+  const draftSeqRef = useRef(0);
 
   useEffect(() => {
     if (
@@ -213,6 +231,7 @@ function ThreadChatPane({
   const dispatchPrompt = useCallback(
     (prompt: string, roleOverride?: StudyRoleId) => {
       if (!prompt.trim() || isBusy) return;
+      clearError();
       const targetRole = roleOverride ?? activeRole;
       if (roleOverride && roleOverride !== activeRole) {
         onSelectRole(roleOverride);
@@ -240,6 +259,7 @@ function ThreadChatPane({
     },
     [
       activeRole,
+      clearError,
       fccAuthTokenOverride,
       fccBaseUrlOverride,
       isBusy,
@@ -253,6 +273,91 @@ function ThreadChatPane({
       thread.id,
     ]
   );
+
+  const persistRewindCount = useCallback(
+    (keepCount: number) => {
+      void fetch(`/api/chats/${encodeURIComponent(thread.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rewindToCount: keepCount }),
+      }).catch(() => {});
+    },
+    [thread.id]
+  );
+
+  const handleRewindToMessage = useCallback(
+    (keepCount: number, prefillPrompt?: string) => {
+      if (isBusy) {
+        void stop();
+      }
+      haptic.tap();
+      clearError();
+      const kept = messages.slice(0, Math.max(0, keepCount));
+      setMessages(kept);
+      onSyncMessages(thread.id, kept);
+      persistRewindCount(kept.length);
+      if (typeof prefillPrompt === "string") {
+        draftSeqRef.current += 1;
+        setDraftRequest({ seq: draftSeqRef.current, text: prefillPrompt });
+      }
+    },
+    [
+      clearError,
+      isBusy,
+      messages,
+      onSyncMessages,
+      persistRewindCount,
+      setMessages,
+      stop,
+      thread.id,
+    ]
+  );
+
+  const handleEditAndResend = useCallback(
+    (userMessageIndex: number, newPrompt: string) => {
+      const cleaned = newPrompt.trim();
+      if (!cleaned) return;
+      if (isBusy) {
+        void stop();
+      }
+      haptic.press();
+      clearError();
+      const kept = messages.slice(0, Math.max(0, userMessageIndex));
+      setMessages(kept);
+      onSyncMessages(thread.id, kept);
+      persistRewindCount(kept.length);
+      dispatchPrompt(cleaned);
+    },
+    [
+      clearError,
+      dispatchPrompt,
+      isBusy,
+      messages,
+      onSyncMessages,
+      persistRewindCount,
+      setMessages,
+      stop,
+      thread.id,
+    ]
+  );
+
+  const handleRetryLastTurn = useCallback(() => {
+    let lastUserIdx = -1;
+    let lastUserText = "";
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i]?.role === "user") {
+        lastUserIdx = i;
+        lastUserText = messages[i].parts
+          .filter((p): p is { type: "text"; text: string } => p.type === "text")
+          .map((p) => p.text)
+          .join("\n")
+          .trim();
+        break;
+      }
+    }
+    if (lastUserIdx < 0 || !lastUserText) return;
+    handleEditAndResend(lastUserIdx, lastUserText);
+  }, [handleEditAndResend, messages]);
 
   useEffect(() => {
     if (
@@ -281,6 +386,9 @@ function ThreadChatPane({
         status={status}
         error={error}
         onRunSamplePrompt={(prompt) => dispatchPrompt(prompt)}
+        onRewindToMessage={handleRewindToMessage}
+        onEditAndResend={handleEditAndResend}
+        onRetryLastTurn={handleRetryLastTurn}
         onOpenGraderModal={onOpenGraderModal}
         onOpenVoiceOverlay={() => onOpenVoiceOverlay()}
         onStartTaskPomodoro={onStartTaskPomodoro}
@@ -291,6 +399,7 @@ function ThreadChatPane({
         activeRole={activeRole}
         preferredLanguage={preferredLanguage}
         activeModelShort={activeModelLabel}
+        draftRequest={draftRequest}
         centered={isEmpty}
         isBusy={isBusy}
         onSelectRole={onSelectRole}
@@ -379,6 +488,8 @@ export function WorkspaceShell() {
   const [externalDispatch, setExternalDispatch] =
     useState<ExternalDispatchRequest | null>(null);
   const [hapticsOn, setHapticsOn] = useState(true);
+  const [visualStudioOpen, setVisualStudioOpen] = useState(false);
+  const [quizStudioOpen, setQuizStudioOpen] = useState(false);
   const seqRef = useRef(0);
   const reduceMotion = useReducedMotion();
 
@@ -588,21 +699,30 @@ export function WorkspaceShell() {
           type="button"
           onClick={() => {
             haptic.tap();
-            setRightRailTab("revision");
+            setVisualStudioOpen(true);
             setMobileLeftOpen(false);
-            setMobileRightOpen(true);
           }}
           className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
           <span className="inline-flex items-center gap-2.5">
-            <Layers className="h-4 w-4 text-white/60" />
-            SM-2 Deck
+            <Sparkles className="h-4 w-4 text-white/60" />
+            Flashcards
           </span>
-          {dueCardsCount > 0 ? (
-            <span className="font-mono text-[10px] text-[#D8B8E2]">
-              {dueCardsCount} due
-            </span>
-          ) : null}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            setQuizStudioOpen(true);
+            setMobileLeftOpen(false);
+          }}
+          className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <ClipboardCheck className="h-4 w-4 text-white/60" />
+            Quiz
+          </span>
         </button>
 
         <button
@@ -714,38 +834,6 @@ export function WorkspaceShell() {
     </div>
   );
 
-  const rightTabs: Array<{
-    id: RightRailTab;
-    label: string;
-    count: number;
-    icon: typeof Brain;
-  }> = [
-    {
-      id: "memory",
-      label: "MEM",
-      count: chatFacts.length + globalFacts.length,
-      icon: Brain,
-    },
-    {
-      id: "plans",
-      label: "PLAN",
-      count: studyPlans.length,
-      icon: Calendar,
-    },
-    {
-      id: "revision",
-      label: "DECK",
-      count: dueCardsCount,
-      icon: Layers,
-    },
-    {
-      id: "grades",
-      label: "GRD",
-      count: assignmentGrades.length,
-      icon: Award,
-    },
-  ];
-
   const rightRailContent = (
     <div className="flex flex-col h-full bg-[#FAF9FB] p-3 space-y-3 overflow-y-auto overscroll-contain-panel">
       <PomodoroWidget onOpenTodo={() => setRightRailTab("plans")} />
@@ -759,61 +847,6 @@ export function WorkspaceShell() {
           setMobileRightOpen(false);
         }}
       />
-
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E6E2EC] bg-[#F3F1F5] p-1">
-        {rightTabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = rightRailTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                haptic.tap();
-                setRightRailTab(tab.id);
-              }}
-              className={`relative cursor-pointer rounded-lg py-1.5 px-1 font-mono text-[9px] font-semibold uppercase flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                active
-                  ? "text-white"
-                  : "text-[#6B6671] hover:text-[#141216]"
-              }`}
-            >
-              {active ? (
-                <motion.span
-                  layoutId="right-rail-tab-indicator"
-                  transition={SPRING_INDICATOR}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-lg bg-[#141216]"
-                />
-              ) : null}
-              <div className="relative z-10 flex items-center gap-0.5">
-                <Icon className="h-3 w-3" />
-                <span>{tab.label}</span>
-              </div>
-              <span
-                className={`relative z-10 rounded px-1 text-[8px] font-semibold ${
-                  active
-                    ? "bg-[#4B2354] text-[#F2E5F6]"
-                    : "bg-white text-[#6B6671]"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {rightRailTab === "memory" ? (
-        <MemoryDrawer
-          chatFacts={chatFacts}
-          globalFacts={globalFacts}
-          storageMode={memoryStorageMode}
-          isLoading={isLoadingMemory}
-          onRefresh={() => void fetchMemoryForChat(activeThread.id)}
-          onDeleteFact={(factId) => void deleteMemoryChip(factId)}
-        />
-      ) : null}
 
       {rightRailTab === "plans" ? (
         <div className="space-y-3">
@@ -833,15 +866,6 @@ export function WorkspaceShell() {
             ))
           )}
         </div>
-      ) : null}
-
-      {rightRailTab === "revision" ? (
-        <FlashcardDeck
-          cards={revisionCards}
-          onCreateCard={createManualRevisionCard}
-          onGradeCard={gradeRevisionCard}
-          onDeleteCard={deleteRevisionCardItem}
-        />
       ) : null}
 
       {rightRailTab === "grades" ? (
@@ -954,6 +978,19 @@ export function WorkspaceShell() {
                   <option value={selectedModel}>{selectedModel}</option>
                 ) : null}
               </select>
+
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.start();
+                  setVisualStudioOpen(true);
+                }}
+                title="Open Visual Flashcard Maker (from handwritten notes)"
+                className="brutal-btn cursor-pointer px-2.5 py-1 text-xs inline-flex items-center gap-1.5 bg-[#F2E5F6] hover:bg-[#E7D0EE] text-[#4B2354] border-[#DEC6E6]"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#4B2354]" />
+                <span className="hidden sm:inline">Flashcards</span>
+              </button>
 
               <button
                 type="button"
@@ -1210,6 +1247,19 @@ export function WorkspaceShell() {
         onSubmitAssignment={handleGradeModalSubmit}
       />
 
+      {/* Handwritten-Style Visual Flashcard Studio */}
+      <VisualFlashcardStudio
+        isOpen={visualStudioOpen}
+        onClose={() => setVisualStudioOpen(false)}
+        onSaveToSm2={createManualRevisionCard}
+      />
+
+      {/* Interactive Quiz Maker Studio */}
+      <QuizStudio
+        isOpen={quizStudioOpen}
+        onClose={() => setQuizStudioOpen(false)}
+      />
+
       {/* Full-Duplex Multilingual Voice Tutor Overlay */}
       <VoiceDuplexOverlay
         isOpen={voiceOverlayOpen}
@@ -1217,6 +1267,14 @@ export function WorkspaceShell() {
         preferredLanguage={preferredLanguage}
         onChangeLanguage={setPreferredLanguage}
         onClose={() => setVoiceOverlayOpen(false)}
+        onSaveNotesToChat={(notesText) => {
+          seqRef.current += 1;
+          setExternalDispatch({
+            seq: seqRef.current,
+            prompt: `Organize and summarize these Voice Tutor notes cleanly:\n\n${notesText}`,
+            role: "doubt_solver",
+          });
+        }}
         onVoiceToolCall={handleVoiceToolCall}
       />
     </div>

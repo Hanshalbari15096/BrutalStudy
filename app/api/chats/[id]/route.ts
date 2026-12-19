@@ -5,6 +5,7 @@ import {
   deleteChat,
   getChatWithMessages,
   isUuid,
+  truncateChatMessages,
   updateChat,
 } from "@/lib/db/repository";
 
@@ -44,13 +45,34 @@ export async function PATCH(
     );
   }
 
-  let body: { title?: string; active_role?: string } = {};
+  let body: {
+    title?: string;
+    active_role?: string;
+    rewindToCount?: number;
+  } = {};
   try {
     body = (await req.json()) as typeof body;
   } catch {
     return session.attachCookie(
       NextResponse.json({ error: "Invalid JSON body." }, { status: 400 })
     );
+  }
+
+  if (
+    typeof body.rewindToCount === "number" &&
+    Number.isInteger(body.rewindToCount) &&
+    body.rewindToCount >= 0
+  ) {
+    const rewound = await truncateChatMessages(
+      session.userId,
+      id,
+      body.rewindToCount
+    );
+    if (!rewound) {
+      return session.attachCookie(
+        NextResponse.json({ error: "Chat not found." }, { status: 404 })
+      );
+    }
   }
 
   const patch: { title?: string; active_role?: string } = {};
@@ -68,7 +90,14 @@ export async function PATCH(
     );
   }
 
-  return session.attachCookie(NextResponse.json({ chat: updated }));
+  return session.attachCookie(
+    NextResponse.json({
+      chat: updated,
+      ...(typeof body.rewindToCount === "number"
+        ? { rewoundTo: body.rewindToCount }
+        : {}),
+    })
+  );
 }
 
 export async function DELETE(

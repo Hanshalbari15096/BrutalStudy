@@ -1,8 +1,21 @@
 "use client";
 
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { Brain, Clock, Layers, Mic, Sparkles, Upload } from "lucide-react";
-import { useEffect, useRef } from "react";
+import {
+  AlertTriangle,
+  Brain,
+  Check,
+  Clock,
+  Layers,
+  Mic,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { MarkdownContent } from "@/components/chat/MarkdownContent";
 import { GradeScorecard } from "@/components/grader/GradeScorecard";
 import { JugaadCramCard } from "@/components/jugaad/JugaadCramCard";
@@ -24,6 +37,9 @@ interface ChatFeedProps {
   status: "submitted" | "streaming" | "ready" | "error";
   error?: Error;
   onRunSamplePrompt: (prompt: string) => void;
+  onRewindToMessage?: (keepCount: number, prefillPrompt?: string) => void;
+  onEditAndResend?: (userMessageIndex: number, newPrompt: string) => void;
+  onRetryLastTurn?: () => void;
   onOpenGraderModal: () => void;
   onOpenVoiceOverlay: () => void;
   onStartTaskPomodoro: (taskId: string, taskTitle: string) => void;
@@ -63,6 +79,9 @@ export function ChatFeed({
   status,
   error,
   onRunSamplePrompt,
+  onRewindToMessage,
+  onEditAndResend,
+  onRetryLastTurn,
   onOpenGraderModal,
   onOpenVoiceOverlay,
   onStartTaskPomodoro,
@@ -71,10 +90,28 @@ export function ChatFeed({
 }: ChatFeedProps) {
   const roleMeta = STUDY_ROLES[activeRole];
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const isBusy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, status]);
+  }, [messages, status, error]);
+
+  // Find last user message so error recovery buttons know what prompt failed
+  let lastUserIndex = -1;
+  let lastUserPromptText = "";
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === "user") {
+      lastUserIndex = i;
+      lastUserPromptText = messages[i].parts
+        .filter((p): p is { type: "text"; text: string } => p.type === "text")
+        .map((p) => p.text)
+        .join("\n")
+        .trim();
+      break;
+    }
+  }
 
   if (messages.length === 0) {
     const cleanSamplePreview = roleMeta.samplePrompt.replace(/\$O\(n\^2\)\$/g, "O(n²)");
@@ -144,7 +181,7 @@ export function ChatFeed({
     <div className="flex-1 flex flex-col min-h-0">
       <div className="print-reset-container overscroll-contain-panel flex-1 overflow-y-auto px-4 md:px-6 py-6">
         <div className="max-w-3xl mx-auto space-y-5">
-          {messages.map((message) => {
+          {messages.map((message, idx) => {
             const isUser = message.role === "user";
             const textParts = message.parts.filter(
               (p): p is { type: "text"; text: string } => p.type === "text"
@@ -158,22 +195,123 @@ export function ChatFeed({
             );
 
             if (isUser) {
+              const isEditing = editingIndex === idx;
+              const isFailedPrompt = Boolean(error) && idx === lastUserIndex;
               return (
                 <article
                   key={message.id}
-                  className="no-print ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-[#F3F1F5] border border-[#E6E2EC] px-4 py-3 text-[#141216]"
+                  className="no-print group ml-auto max-w-[82%] space-y-1.5"
                 >
-                  <p className="text-sm font-normal whitespace-pre-wrap leading-relaxed">
-                    {fullText}
-                  </p>
+                  <div
+                    className={`rounded-2xl rounded-tr-sm border px-4 py-3 text-[#141216] ${
+                      isFailedPrompt
+                        ? "bg-[#FDF2F8] border-[#C79CD4]"
+                        : "bg-[#F3F1F5] border-[#E6E2EC]"
+                    }`}
+                  >
+                    {isEditing ? (
+                      <div className="space-y-2 min-w-[260px] sm:min-w-[360px]">
+                        <textarea
+                          rows={3}
+                          value={editDraft}
+                          onChange={(e) => setEditDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              setEditingIndex(null);
+                            } else if (
+                              e.key === "Enter" &&
+                              (e.metaKey || e.ctrlKey)
+                            ) {
+                              e.preventDefault();
+                              const trimmed = editDraft.trim();
+                              if (trimmed && onEditAndResend) {
+                                setEditingIndex(null);
+                                onEditAndResend(idx, trimmed);
+                              }
+                            }
+                          }}
+                          autoFocus
+                          className="w-full rounded-xl border border-[#C79CD4] bg-white px-3 py-2 text-sm text-[#141216] focus:outline-none focus:ring-2 focus:ring-[#4B2354]/20"
+                        />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingIndex(null)}
+                            className="cursor-pointer rounded-lg border border-[#E6E2EC] bg-white px-2.5 py-1 text-[11px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1"
+                          >
+                            <X className="h-3 w-3" />
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!editDraft.trim() || isBusy}
+                            onClick={() => {
+                              const trimmed = editDraft.trim();
+                              if (!trimmed || !onEditAndResend) return;
+                              setEditingIndex(null);
+                              onEditAndResend(idx, trimmed);
+                            }}
+                            className="cursor-pointer rounded-lg bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1 disabled:opacity-40"
+                          >
+                            <Check className="h-3 w-3" />
+                            Save &amp; Resend
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm font-normal whitespace-pre-wrap leading-relaxed">
+                        {fullText}
+                      </p>
+                    )}
+                  </div>
+
+                  {!isEditing && (onEditAndResend || onRewindToMessage) ? (
+                    <div
+                      className={`flex items-center justify-end gap-1.5 px-1 transition-opacity ${
+                        isFailedPrompt
+                          ? "opacity-100"
+                          : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+                      }`}
+                    >
+                      {onEditAndResend ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            setEditingIndex(idx);
+                            setEditDraft(fullText);
+                          }}
+                          title="Edit this prompt and resend from here"
+                          className="cursor-pointer rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1 disabled:opacity-40"
+                        >
+                          <Pencil className="h-2.5 w-2.5" />
+                          Edit
+                        </button>
+                      ) : null}
+                      {onRewindToMessage ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onRewindToMessage(idx, fullText)}
+                          title="Rewind chat back to this prompt"
+                          className="cursor-pointer rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#4B2354] inline-flex items-center gap-1 disabled:opacity-40"
+                        >
+                          <RotateCcw className="h-2.5 w-2.5" />
+                          Rewind
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </article>
               );
             }
 
+            const hasMessagesAfter = idx < messages.length - 1;
+
             return (
               <article
                 key={message.id}
-                className={`${hasPrintableCram ? "" : "no-print "}rounded-2xl border border-[#E6E2EC] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(20,18,22,0.03)] space-y-3.5`}
+                className={`${hasPrintableCram ? "" : "no-print "}group rounded-2xl border border-[#E6E2EC] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(20,18,22,0.03)] space-y-3.5`}
               >
                 <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-[#F0ECF5]">
                   <div className="flex items-center gap-2">
@@ -182,9 +320,23 @@ export function ChatFeed({
                       {roleMeta.name}
                     </span>
                   </div>
-                  <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
-                    {roleMeta.slashCommand}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {onRewindToMessage && hasMessagesAfter ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onRewindToMessage(idx + 1)}
+                        title="Rewind conversation to right after this answer"
+                        className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 cursor-pointer rounded-md border border-[#E6E2EC] bg-[#FAF9FB] hover:bg-[#F2E5F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#4B2354] inline-flex items-center gap-1 transition-opacity disabled:opacity-40"
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" />
+                        Rewind here
+                      </button>
+                    ) : null}
+                    <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                      {roleMeta.slashCommand}
+                    </span>
+                  </div>
                 </div>
 
                 {toolParts.map((part) => {
@@ -333,8 +485,55 @@ export function ChatFeed({
           ) : null}
 
           {error ? (
-            <div className="no-print rounded-xl border border-[#4B2354] bg-[#2E1434] text-white p-3.5 font-mono text-xs">
-              {error.message}
+            <div className="no-print rounded-xl border border-[#4B2354] bg-[#2E1434] text-white p-3.5 space-y-2.5">
+              <div className="flex items-start gap-2 font-mono text-xs">
+                <AlertTriangle className="h-4 w-4 text-[#F2E5F6] shrink-0 mt-0.5" />
+                <span className="leading-relaxed">
+                  {error.message || "AI failed to answer this prompt."}
+                </span>
+              </div>
+
+              {lastUserIndex >= 0 ? (
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/15">
+                  {onEditAndResend ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingIndex(lastUserIndex);
+                        setEditDraft(lastUserPromptText);
+                      }}
+                      className="cursor-pointer rounded-lg bg-white text-[#141216] hover:bg-[#F2E5F6] px-2.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Pencil className="h-3 w-3 text-[#4B2354]" />
+                      Edit Prompt
+                    </button>
+                  ) : null}
+
+                  {onRewindToMessage ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onRewindToMessage(lastUserIndex, lastUserPromptText)
+                      }
+                      className="cursor-pointer rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1.5"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Rewind to Input
+                    </button>
+                  ) : null}
+
+                  {onRetryLastTurn ? (
+                    <button
+                      type="button"
+                      onClick={onRetryLastTurn}
+                      className="cursor-pointer rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Retry
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

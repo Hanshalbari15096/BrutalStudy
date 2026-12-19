@@ -299,6 +299,53 @@ export async function deleteChat(
   return true;
 }
 
+export async function truncateChatMessages(
+  userId: string,
+  chatId: string,
+  keepCount: number
+): Promise<boolean> {
+  if (!isUuid(chatId) || keepCount < 0) return false;
+  const chat = await getChat(userId, chatId);
+  if (!chat) return false;
+
+  const safeKeep = Math.max(0, Math.floor(keepCount));
+  const now = new Date().toISOString();
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("messages")
+      .select("id")
+      .eq("chat_id", chatId)
+      .order("created_at", { ascending: true });
+    if (error) throw new Error(error.message);
+
+    const toDelete = (data ?? [])
+      .slice(safeKeep)
+      .map((row) => (row as { id: string }).id);
+    if (toDelete.length > 0) {
+      const { error: delErr } = await supabase
+        .from("messages")
+        .delete()
+        .in("id", toDelete);
+      if (delErr) throw new Error(delErr.message);
+    }
+    await supabase
+      .from("chats")
+      .update({ updated_at: now })
+      .eq("id", chatId);
+    await invalidateHotChatCache(chatId);
+    return true;
+  }
+
+  const db = getLocalDb();
+  const existing = db.messages.get(chatId) ?? [];
+  db.messages.set(chatId, existing.slice(0, safeKeep));
+  db.chats.set(chatId, { ...chat, updated_at: now });
+  await invalidateHotChatCache(chatId);
+  return true;
+}
+
 export async function appendMessages(
   chatId: string,
   rows: Array<{

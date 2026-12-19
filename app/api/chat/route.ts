@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     preferredLanguage:
       typeof body.preferredLanguage === "string" && body.preferredLanguage.trim()
         ? body.preferredLanguage.trim()
-        : "Auto (match student's language)",
+        : "Auto (stick to English, Hindi, or Hinglish)",
     chatMemorySummary: assembled.chatMemorySummary,
     chatMemoryFacts: assembled.chatMemoryFacts,
     globalStudentFacts: assembled.globalStudentFacts,

@@ -23,6 +23,8 @@
   --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-hand-title: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  --font-hand-body: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive, sans-serif;
 }
 
 :root {

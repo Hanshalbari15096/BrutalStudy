@@ -15,12 +15,16 @@ export interface VoiceTranscriptEntry {
   speaker: "user" | "assistant" | "tool";
   text: string;
   timestamp: number;
+  isDelta?: boolean;
 }
 
 export interface DuplexEngineCallbacks {
   onStateChange: (state: DuplexState) => void;
   onTranscript: (entry: VoiceTranscriptEntry) => void;
+  onTurnComplete?: () => void;
   onToolCall: (name: string, args: Record<string, unknown>) => Promise<void> | void;
+  onUseOmniRoute?: (message: string) => void;
+  onProviderResolved?: (provider: "omniroute" | "gemini") => void;
   onError: (message: string, suggestPtt?: boolean) => void;
 }
 
@@ -60,8 +64,11 @@ export class VoiceDuplexEngine {
   private activeSources = new Set<AudioBufferSourceNode>();
   private nextPlayTime = 0;
   private isAssistantSpeaking = false;
+  private playbackStartedAt = 0;
   private speechFrameStreak = 0;
   private interruptedTimer: number | null = null;
+  private handshakeWatchdog: number | null = null;
+  private connectionId = 0;
   private state: DuplexState = "idle";
   private isMuted = false;
 
@@ -107,8 +114,10 @@ export class VoiceDuplexEngine {
    * Immediately halts all queued 24kHz AudioBufferSourceNodes (< 80ms barge-in flush).
    */
   flushPlaybackQueue(triggerFlash = true) {
+    const wasPlaying = this.isAssistantSpeaking || this.activeSources.size > 0;
     for (const src of this.activeSources) {
       try {
+        src.onended = null;
         src.stop();
         src.disconnect();
       } catch {
@@ -118,8 +127,9 @@ export class VoiceDuplexEngine {
     this.activeSources.clear();
     this.nextPlayTime = 0;
     this.isAssistantSpeaking = false;
+    this.playbackStartedAt = 0;
 
-    if (triggerFlash && this.state !== "idle") {
+    if (triggerFlash && wasPlaying && this.state !== "idle") {
       if (this.interruptedTimer !== null) {
         window.clearTimeout(this.interruptedTimer);
       }
@@ -128,7 +138,7 @@ export class VoiceDuplexEngine {
         if (this.state === "interrupted") {
           this.setState("listening");
         }
-      }, 600);
+      }, 500);
     }
   }
 
@@ -149,8 +159,14 @@ export class VoiceDuplexEngine {
     source.connect(this.playbackCtx.destination);
 
     const now = this.playbackCtx.currentTime;
-    const startAt = Math.max(now + 0.01, this.nextPlayTime);
+    // 60ms initial jitter buffer when starting a fresh burst prevents stutter/popping
+    const isFreshBurst = this.nextPlayTime <= now;
+    const startAt = isFreshBurst ? now + 0.06 : this.nextPlayTime;
     this.nextPlayTime = startAt + buffer.duration;
+
+    if (!this.isAssistantSpeaking) {
+      this.playbackStartedAt = performance.now();
+    }
 
     this.activeSources.add(source);
     this.isAssistantSpeaking = true;
@@ -162,6 +178,7 @@ export class VoiceDuplexEngine {
       this.activeSources.delete(source);
       if (this.activeSources.size === 0) {
         this.isAssistantSpeaking = false;
+        this.playbackStartedAt = 0;
         if (this.state === "speaking") {
           this.setState("listening");
         }
@@ -176,24 +193,33 @@ export class VoiceDuplexEngine {
 
     if (content?.interrupted) {
       this.flushPlaybackQueue(true);
+      this.callbacks.onTurnComplete?.();
     }
 
-    if (content?.inputTranscription?.text?.trim()) {
+    const rawInput = content?.inputTranscription?.text;
+    if (typeof rawInput === "string" && rawInput.length > 0) {
       this.callbacks.onTranscript({
         id: crypto.randomUUID(),
         speaker: "user",
-        text: content.inputTranscription.text.trim(),
+        text: rawInput,
         timestamp: Date.now(),
+        isDelta: true,
       });
     }
 
-    if (content?.outputTranscription?.text?.trim()) {
+    const rawOutput = content?.outputTranscription?.text;
+    if (typeof rawOutput === "string" && rawOutput.length > 0) {
       this.callbacks.onTranscript({
         id: crypto.randomUUID(),
         speaker: "assistant",
-        text: content.outputTranscription.text.trim(),
+        text: rawOutput,
         timestamp: Date.now(),
+        isDelta: true,
       });
+    }
+
+    if (content?.turnComplete) {
+      this.callbacks.onTurnComplete?.();
     }
 
     if (content?.modelTurn?.parts) {
@@ -232,6 +258,7 @@ export class VoiceDuplexEngine {
 
   async connect(params: { chatId: string; preferredLanguage: string }) {
     await this.disconnect();
+    const myConnId = ++this.connectionId;
     this.setState("connecting");
 
     try {
@@ -244,19 +271,36 @@ export class VoiceDuplexEngine {
         }),
       });
 
+      if (myConnId !== this.connectionId) return;
+
       const tokenData = (await tokenRes.json()) as {
         token?: string;
         model?: string;
         apiVersion?: string;
+        useOmniRoute?: boolean;
+        providerUsed?: "omniroute" | "gemini";
+        message?: string;
         error?: string;
       };
+
+      if (tokenData.useOmniRoute) {
+        this.callbacks.onProviderResolved?.("omniroute");
+        this.callbacks.onUseOmniRoute?.(
+          tokenData.message ||
+            "OmniRoute is active — Voice Tutor is using OmniRoute instead of your Gemini key."
+        );
+        await this.disconnect();
+        return;
+      }
 
       if (!tokenRes.ok || !tokenData.token) {
         throw new Error(tokenData.error || "Failed to acquire voice session token.");
       }
 
+      this.callbacks.onProviderResolved?.(tokenData.providerUsed ?? "gemini");
+
       // Initialize capture & playback audio contexts + mic
-      this.micStream = await navigator.mediaDevices.getUserMedia({
+      const micStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           sampleRate: 16000,
           channelCount: 1,
@@ -265,6 +309,12 @@ export class VoiceDuplexEngine {
           autoGainControl: true,
         },
       });
+
+      if (myConnId !== this.connectionId) {
+        for (const t of micStream.getTracks()) t.stop();
+        return;
+      }
+      this.micStream = micStream;
 
       try {
         this.captureCtx = new AudioContext({ sampleRate: 16000 });
@@ -277,7 +327,15 @@ export class VoiceDuplexEngine {
         this.playbackCtx = new AudioContext();
       }
 
+      if (this.captureCtx.state === "suspended") {
+        void this.captureCtx.resume();
+      }
+      if (this.playbackCtx.state === "suspended") {
+        void this.playbackCtx.resume();
+      }
+
       await this.captureCtx.audioWorklet.addModule("/audio/pcm-processor.js");
+      if (myConnId !== this.connectionId) return;
 
       const source = this.captureCtx.createMediaStreamSource(this.micStream);
       this.analyser = this.captureCtx.createAnalyser();
@@ -302,32 +360,41 @@ export class VoiceDuplexEngine {
       });
 
       let opened = false;
-      const handshakeWatchdog = window.setTimeout(() => {
-        if (!opened) {
+      this.handshakeWatchdog = window.setTimeout(() => {
+        if (!opened && myConnId === this.connectionId) {
           this.callbacks.onError(
-            "Live voice connection timed out (restrictive network). Try Push-to-Talk fallback.",
+            "Live voice connection timed out. Try Push-to-Talk fallback.",
             true
           );
           void this.disconnect();
         }
-      }, 4500);
+      }, 12000);
 
-      this.session = await ai.live.connect({
+      const session = await ai.live.connect({
         model: tokenData.model || "gemini-3.8-live",
         config: {
           responseModalities: [Modality.AUDIO],
         },
         callbacks: {
           onopen: () => {
+            if (myConnId !== this.connectionId) return;
             opened = true;
-            window.clearTimeout(handshakeWatchdog);
+            if (this.handshakeWatchdog !== null) {
+              window.clearTimeout(this.handshakeWatchdog);
+              this.handshakeWatchdog = null;
+            }
             this.setState("listening");
           },
           onmessage: (message) => {
+            if (myConnId !== this.connectionId) return;
             void this.handleServerMessage(message);
           },
           onerror: (err) => {
-            window.clearTimeout(handshakeWatchdog);
+            if (myConnId !== this.connectionId) return;
+            if (this.handshakeWatchdog !== null) {
+              window.clearTimeout(this.handshakeWatchdog);
+              this.handshakeWatchdog = null;
+            }
             this.setState("error");
             this.callbacks.onError(
               err.message || "Realtime voice socket error.",
@@ -335,7 +402,11 @@ export class VoiceDuplexEngine {
             );
           },
           onclose: () => {
-            window.clearTimeout(handshakeWatchdog);
+            if (myConnId !== this.connectionId) return;
+            if (this.handshakeWatchdog !== null) {
+              window.clearTimeout(this.handshakeWatchdog);
+              this.handshakeWatchdog = null;
+            }
             if (this.state !== "idle" && this.state !== "error") {
               this.setState("idle");
             }
@@ -343,18 +414,32 @@ export class VoiceDuplexEngine {
         },
       });
 
+      if (myConnId !== this.connectionId) {
+        try {
+          session.close();
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      this.session = session;
+
       this.workletNode.port.onmessage = (event) => {
-        if (this.isMuted || !this.session) return;
+        if (this.isMuted || !this.session || myConnId !== this.connectionId) return;
         const { pcmBuffer, rms } = event.data as {
           pcmBuffer: ArrayBuffer;
           rms: number;
         };
 
-        // Client-side instant barge-in VAD (< 80ms) while AI is speaking
-        if (this.isAssistantSpeaking) {
-          if (rms > 0.045) {
+        // Client-side barge-in VAD with higher threshold + 250ms startup cooldown
+        // so laptop speaker echo or clicks don't self-interrupt the tutor mid-sentence.
+        if (
+          this.isAssistantSpeaking &&
+          performance.now() - this.playbackStartedAt > 250
+        ) {
+          if (rms > 0.11) {
             this.speechFrameStreak += 1;
-            if (this.speechFrameStreak >= 2) {
+            if (this.speechFrameStreak >= 6) {
               this.speechFrameStreak = 0;
               this.flushPlaybackQueue(true);
             }
@@ -366,14 +451,19 @@ export class VoiceDuplexEngine {
         }
 
         const base64 = arrayBufferToBase64(pcmBuffer);
-        this.session.sendRealtimeInput({
-          audio: {
-            data: base64,
-            mimeType: "audio/pcm;rate=16000",
-          },
-        });
+        try {
+          this.session.sendRealtimeInput({
+            audio: {
+              data: base64,
+              mimeType: "audio/pcm;rate=16000",
+            },
+          });
+        } catch {
+          // ignore send errors while socket is closing
+        }
       };
     } catch (err) {
+      if (myConnId !== this.connectionId) return;
       const msg =
         err instanceof Error ? err.message : "Could not start live voice session.";
       this.setState("error");
@@ -400,6 +490,13 @@ export class VoiceDuplexEngine {
   }
 
   async disconnect(preserveErrorState = false) {
+    this.connectionId += 1;
+
+    if (this.handshakeWatchdog !== null) {
+      window.clearTimeout(this.handshakeWatchdog);
+      this.handshakeWatchdog = null;
+    }
+
     if (this.interruptedTimer !== null) {
       window.clearTimeout(this.interruptedTimer);
       this.interruptedTimer = null;

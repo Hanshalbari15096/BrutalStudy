@@ -1,4 +1,8 @@
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import {
+  spawn,
+  type ChildProcess,
+  type ChildProcessWithoutNullStreams,
+} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -81,8 +85,56 @@ interface CachedDiscovery {
   };
 }
 
-const DISCOVERY_TTL_MS = 30_000;
+const DISCOVERY_TTL_MS = 2 * 60_000;
+const DISK_CACHE_TTL_MS = 15 * 60_000;
+const DISK_CACHE_PATH = path.join(
+  os.tmpdir(),
+  "brutalstudy-opencode-models-v1.json"
+);
+
+type CachedDiscoveryValue = Omit<
+  OpenCodeDiscoveryResult,
+  "models" | "totalModels"
+> & {
+  allModels: AvailableModelOption[];
+};
+
 let discoveryCache: CachedDiscovery | null = null;
+let discoveryInFlight: Promise<CachedDiscoveryValue> | null = null;
+
+function readDiskCache(allowStale = false): CachedDiscoveryValue | null {
+  try {
+    if (!fs.existsSync(DISK_CACHE_PATH)) return null;
+    const raw = fs.readFileSync(DISK_CACHE_PATH, "utf8");
+    const parsed = JSON.parse(raw) as {
+      savedAt?: number;
+      value?: CachedDiscoveryValue;
+    };
+    if (!parsed.value || !Array.isArray(parsed.value.allModels)) return null;
+    if (
+      !allowStale &&
+      typeof parsed.savedAt === "number" &&
+      Date.now() - parsed.savedAt > DISK_CACHE_TTL_MS
+    ) {
+      return null;
+    }
+    return parsed.value;
+  } catch {
+    return null;
+  }
+}
+
+function writeDiskCache(value: CachedDiscoveryValue) {
+  try {
+    fs.writeFileSync(
+      DISK_CACHE_PATH,
+      JSON.stringify({ savedAt: Date.now(), value }),
+      "utf8"
+    );
+  } catch {
+    // ignore cache write issues (e.g. strict read-only environments)
+  }
+}
 
 function candidateOpenCodePaths(): string[] {
   const envBin = process.env.OPENCODE_BIN?.trim();
@@ -95,9 +147,18 @@ function candidateOpenCodePaths(): string[] {
     const localAppData =
       process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
     candidates.push(
-      path.join(appData, "npm", "opencode.cmd"),
+      path.join(
+        appData,
+        "npm",
+        "node_modules",
+        "@opencode",
+        "cli",
+        "bin",
+        "opencode.exe"
+      ),
       path.join(localAppData, "Programs", "opencode", "opencode.exe"),
       path.join(home, ".opencode", "bin", "opencode.exe"),
+      path.join(appData, "npm", "opencode.cmd"),
       path.join(home, ".opencode", "bin", "opencode.cmd"),
       "opencode.cmd",
       "opencode"
@@ -156,18 +217,36 @@ function spawnOpenCode(
 function runOpenCodeQuickCommand(
   binaryPath: string,
   args: string[],
-  timeoutMs = 8000
+  timeoutMs = 20_000
 ): Promise<{ stdout: string; stderr: string; code: number | null }> {
   return new Promise((resolve, reject) => {
-    let child: ChildProcessWithoutNullStreams;
+    const needsCmdWrapper =
+      process.platform === "win32" &&
+      (binaryPath.toLowerCase().endsWith(".cmd") ||
+        binaryPath.toLowerCase().endsWith(".bat") ||
+        !path.isAbsolute(binaryPath));
+
+    const command = needsCmdWrapper
+      ? process.env.ComSpec || "cmd.exe"
+      : binaryPath;
+    const finalArgs = needsCmdWrapper
+      ? ["/d", "/s", "/c", binaryPath, ...args]
+      : args;
+
+    let child: ChildProcess;
     try {
-      child = spawnOpenCode(binaryPath, args);
+      child = spawn(command, finalArgs, {
+        cwd: process.cwd(),
+        env: process.env,
+        shell: false,
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
     } catch (err) {
       reject(err);
       return;
     }
 
-    child.stdin.end();
     let stdout = "";
     let stderr = "";
     let settled = false;
@@ -176,13 +255,15 @@ function runOpenCodeQuickCommand(
       if (settled) return;
       settled = true;
       child.kill();
-      reject(new Error(`opencode ${args[0] ?? ""} timed out after ${timeoutMs}ms`));
+      reject(
+        new Error(`opencode ${args[0] ?? ""} timed out after ${timeoutMs}ms`)
+      );
     }, timeoutMs);
 
-    child.stdout.on("data", (chunk: Buffer) => {
+    child.stdout?.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
     });
-    child.stderr.on("data", (chunk: Buffer) => {
+    child.stderr?.on("data", (chunk: Buffer) => {
       stderr += chunk.toString("utf8");
     });
     child.on("error", (err) => {
@@ -221,36 +302,142 @@ export function formatOpenCodeLabel(modelId: string): string {
   return `OpenCode · ${modelId}`;
 }
 
+function formatDiscoveryResult(
+  cached: CachedDiscoveryValue,
+  query: string
+): OpenCodeDiscoveryResult {
+  const filtered = query
+    ? cached.allModels.filter(
+        (m) =>
+          m.modelId.toLowerCase().includes(query) ||
+          m.label.toLowerCase().includes(query)
+      )
+    : cached.allModels;
+
+  return {
+    installed: cached.installed,
+    version: cached.version,
+    binaryPath: cached.binaryPath,
+    serviceUrl: cached.serviceUrl,
+    models: filtered,
+    totalModels: cached.allModels.length,
+    error: cached.error,
+  };
+}
+
+async function runLiveOpenCodeDiscovery(
+  binaryPath: string
+): Promise<CachedDiscoveryValue> {
+  try {
+    const versionRes = await runOpenCodeQuickCommand(
+      binaryPath,
+      ["--version"],
+      8000
+    ).catch(() => ({ stdout: "", stderr: "", code: 1 }));
+    const serviceRes = await runOpenCodeQuickCommand(
+      binaryPath,
+      ["service", "status"],
+      4000
+    ).catch(() => ({ stdout: "", stderr: "", code: 1 }));
+    const modelsRes = await runOpenCodeQuickCommand(
+      binaryPath,
+      ["models"],
+      25_000
+    );
+
+    const versionLine =
+      versionRes.stdout.trim().split(/\r?\n/)[0]?.trim() || null;
+    const serviceMatch = serviceRes.stdout.match(/https?:\/\/[^\s]+/);
+    const serviceUrl = serviceMatch ? serviceMatch[0] : null;
+
+    if (modelsRes.code !== 0 && !modelsRes.stdout.trim()) {
+      const combinedErr = (modelsRes.stderr || versionRes.stderr || "").trim();
+      return {
+        installed: Boolean(versionLine || fs.existsSync(binaryPath)),
+        version: versionLine,
+        binaryPath,
+        serviceUrl,
+        allModels: [],
+        error:
+          combinedErr ||
+          "OpenCode CLI failed to list models. Run `opencode auth login` or `opencode models` in terminal.",
+      };
+    }
+
+    const rawLines = modelsRes.stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(
+        (line) =>
+          Boolean(line) &&
+          line.includes("/") &&
+          !line.startsWith("PlatformError")
+      );
+
+    const uniqueIds = Array.from(new Set(rawLines)).sort((a, b) => {
+      const diff = scoreOpenCodeModel(b) - scoreOpenCodeModel(a);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+
+    const allModels: AvailableModelOption[] = uniqueIds.map((modelId) => ({
+      id: `opencode:${modelId}`,
+      label: formatOpenCodeLabel(modelId),
+      provider: "opencode",
+      modelId,
+    }));
+
+    const value: CachedDiscoveryValue = {
+      installed: true,
+      version: versionLine,
+      binaryPath,
+      serviceUrl,
+      allModels,
+      error: null,
+    };
+
+    if (allModels.length > 0) {
+      discoveryCache = {
+        expiresAt: Date.now() + DISCOVERY_TTL_MS,
+        value,
+      };
+      writeDiskCache(value);
+    }
+
+    return value;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const stale = readDiskCache(true);
+    if (stale && stale.allModels.length > 0) {
+      return { ...stale, error: null };
+    }
+    return {
+      installed: path.isAbsolute(binaryPath) ? fs.existsSync(binaryPath) : false,
+      version: null,
+      binaryPath,
+      serviceUrl: null,
+      allModels: [],
+      error: message,
+    };
+  }
+}
+
 export async function discoverOpenCodeModels(opts?: {
   query?: string;
   forceRefresh?: boolean;
+  fastOnly?: boolean;
 }): Promise<OpenCodeDiscoveryResult> {
   const query = opts?.query?.trim().toLowerCase() ?? "";
   const now = Date.now();
 
-  if (
-    !opts?.forceRefresh &&
-    discoveryCache &&
-    discoveryCache.expiresAt > now
-  ) {
-    const cached = discoveryCache.value;
-    const filtered = query
-      ? cached.allModels.filter(
-          (m) =>
-            m.modelId.toLowerCase().includes(query) ||
-            m.label.toLowerCase().includes(query)
-        )
-      : cached.allModels;
-
-    return {
-      installed: cached.installed,
-      version: cached.version,
-      binaryPath: cached.binaryPath,
-      serviceUrl: cached.serviceUrl,
-      models: filtered,
-      totalModels: cached.allModels.length,
-      error: cached.error,
-    };
+  if (!opts?.forceRefresh) {
+    if (discoveryCache && discoveryCache.expiresAt > now) {
+      return formatDiscoveryResult(discoveryCache.value, query);
+    }
+    const disk = readDiskCache(false);
+    if (disk && disk.allModels.length > 0) {
+      discoveryCache = { expiresAt: now + DISCOVERY_TTL_MS, value: disk };
+      return formatDiscoveryResult(disk, query);
+    }
   }
 
   const binaryPath = resolveOpenCodeBinary();
@@ -266,92 +453,40 @@ export async function discoverOpenCodeModels(opts?: {
     };
   }
 
-  try {
-    const [versionRes, serviceRes, modelsRes] = await Promise.all([
-      runOpenCodeQuickCommand(binaryPath, ["--version"], 6000),
-      runOpenCodeQuickCommand(binaryPath, ["service", "status"], 4000).catch(
-        () => ({ stdout: "", stderr: "", code: 1 })
-      ),
-      runOpenCodeQuickCommand(binaryPath, ["models"], 10_000),
-    ]);
-
-    const versionLine = versionRes.stdout.trim().split(/\r?\n/)[0]?.trim() || null;
-    const serviceMatch = serviceRes.stdout.match(/https?:\/\/[^\s]+/);
-    const serviceUrl = serviceMatch ? serviceMatch[0] : null;
-
-    if (modelsRes.code !== 0 && !modelsRes.stdout.trim()) {
-      const combinedErr = (modelsRes.stderr || versionRes.stderr || "").trim();
-      return {
-        installed: Boolean(versionLine || fs.existsSync(binaryPath)),
-        version: versionLine,
-        binaryPath,
-        serviceUrl,
-        models: [],
-        totalModels: 0,
-        error:
-          combinedErr ||
-          "OpenCode CLI failed to list models. Run `opencode auth login` or `opencode models` in terminal.",
-      };
-    }
-
-    const rawLines = modelsRes.stdout
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => Boolean(line) && line.includes("/") && !line.startsWith("PlatformError"));
-
-    const uniqueIds = Array.from(new Set(rawLines)).sort((a, b) => {
-      const diff = scoreOpenCodeModel(b) - scoreOpenCodeModel(a);
-      return diff !== 0 ? diff : a.localeCompare(b);
+  if (!discoveryInFlight || opts?.forceRefresh) {
+    const promise = runLiveOpenCodeDiscovery(binaryPath).finally(() => {
+      if (discoveryInFlight === promise) {
+        discoveryInFlight = null;
+      }
     });
+    discoveryInFlight = promise;
+  }
 
-    const allModels: AvailableModelOption[] = uniqueIds.map((modelId) => ({
-      id: `opencode:${modelId}`,
-      label: formatOpenCodeLabel(modelId),
-      provider: "opencode",
-      modelId,
-    }));
-
-    discoveryCache = {
-      expiresAt: now + DISCOVERY_TTL_MS,
-      value: {
-        installed: true,
-        version: versionLine,
-        binaryPath,
-        serviceUrl,
-        allModels,
-        error: null,
-      },
-    };
-
-    const filtered = query
-      ? allModels.filter(
-          (m) =>
-            m.modelId.toLowerCase().includes(query) ||
-            m.label.toLowerCase().includes(query)
-        )
-      : allModels;
-
+  if (opts?.fastOnly) {
+    const stale = readDiskCache(true);
+    if (stale && stale.allModels.length > 0) {
+      return formatDiscoveryResult(stale, query);
+    }
+    const quick = await Promise.race([
+      discoveryInFlight,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+    ]);
+    if (quick) {
+      return formatDiscoveryResult(quick, query);
+    }
     return {
-      installed: true,
-      version: versionLine,
-      binaryPath,
-      serviceUrl,
-      models: filtered,
-      totalModels: allModels.length,
-      error: null,
-    };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return {
-      installed: path.isAbsolute(binaryPath) ? fs.existsSync(binaryPath) : false,
+      installed: path.isAbsolute(binaryPath) ? fs.existsSync(binaryPath) : true,
       version: null,
       binaryPath,
       serviceUrl: null,
       models: [],
       totalModels: 0,
-      error: message,
+      error: null,
     };
   }
+
+  const resolved = await discoveryInFlight;
+  return formatDiscoveryResult(resolved, query);
 }
 
 function serializePromptForOpenCode(
