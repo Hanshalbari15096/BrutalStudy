@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 08 Botanical Nib: Single geometric leaf/quill bisected cleanly down the spine -->
+  <path d="M51 11C31 11 13 24 13 48L13 53H18C42 53 53 35 53 13V11H51Z" fill="#4D6943"/>
+  <path d="M13 51L39 25" stroke="#EBF2E5" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="40.5" cy="23.5" r="3" fill="#EBF2E5"/>
+</svg>

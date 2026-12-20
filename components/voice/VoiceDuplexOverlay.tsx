@@ -54,15 +54,15 @@ const STATE_PILL: Record<
   DuplexState,
   { label: string; badgeClass: string }
 > = {
-  idle: { label: "Ready", badgeClass: "bg-[#F3F1F5] text-[#6B6671]" },
-  connecting: { label: "Connecting...", badgeClass: "bg-[#F2E5F6] text-[#4B2354]" },
-  listening: { label: "Listening", badgeClass: "bg-[#4B2354] text-white" },
-  speaking: { label: "Speaking", badgeClass: "bg-[#141216] text-white" },
+  idle: { label: "Ready", badgeClass: "bg-[#EEF3E9] text-[#667263]" },
+  connecting: { label: "Connecting...", badgeClass: "bg-[#E9F3E4] text-[#4D6943]" },
+  listening: { label: "Listening", badgeClass: "bg-[#4D6943] text-white" },
+  speaking: { label: "Speaking", badgeClass: "bg-[#1B251A] text-white" },
   interrupted: {
     label: "Barge-in interrupted",
-    badgeClass: "bg-[#2E1434] text-white animate-pulse",
+    badgeClass: "bg-[#1E291B] text-white animate-pulse",
   },
-  error: { label: "Fallback ready", badgeClass: "bg-[#2E1434] text-white" },
+  error: { label: "Fallback ready", badgeClass: "bg-[#1E291B] text-white" },
 };
 
 export function VoiceDuplexOverlay({
@@ -431,14 +431,14 @@ export function VoiceDuplexOverlay({
             transition={{ duration: 0.24, ease: MOTION_EASE_OUT }}
             className="brutal-card w-full max-w-xl flex flex-col overflow-hidden max-h-[90dvh]"
           >
-        <div className="border-b border-[#E6E2EC] bg-white px-4 py-3 flex items-center justify-between gap-2">
+        <div className="border-b border-[#DFE5DA] bg-white px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Radio className="h-4 w-4 shrink-0 text-[#4B2354]" />
+            <Radio className="h-4 w-4 shrink-0 text-[#4D6943]" />
             <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm tracking-tight text-[#141216] truncate">
+              <h2 className="font-display font-bold text-sm tracking-tight text-[#1B251A] truncate">
                 Full-Duplex Voice Tutor
               </h2>
-              <p className="font-mono text-[10px] text-[#6B6671] truncate">
+              <p className="font-mono text-[10px] text-[#667263] truncate">
                 Direct Realtime WebSocket · Instant Barge-In · Voice Tools
               </p>
             </div>
@@ -454,7 +454,7 @@ export function VoiceDuplexOverlay({
                 }
                 className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                   activeProvider === "omniroute"
-                    ? "bg-[#F2E5F6] text-[#4B2354]"
+                    ? "bg-[#E9F3E4] text-[#4D6943]"
                     : "bg-[#ECFDF5] text-[#047857]"
                 }`}
               >
@@ -473,15 +473,15 @@ export function VoiceDuplexOverlay({
                 void stopLiveSession();
                 onClose();
               }}
-              className="rounded-lg border border-[#E6E2EC] bg-white p-1.5 text-[#6B6671] hover:text-[#141216] hover:bg-[#FAF9FB] cursor-pointer"
+              className="rounded-lg border border-[#DFE5DA] bg-white p-1.5 text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="border-b border-[#E6E2EC] bg-[#FAF9FB] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase text-[#6B6671]">
+        <div className="border-b border-[#DFE5DA] bg-[#F5F9F2] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[10px] font-semibold uppercase text-[#667263]">
             Language Mode
           </span>
           <div className="flex flex-wrap gap-1">
@@ -494,8 +494,8 @@ export function VoiceDuplexOverlay({
                   onClick={() => handleLanguageSwitch(lang.id)}
                   className={`cursor-pointer rounded-md border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors ${
                     active
-                      ? "border-[#4B2354] bg-[#4B2354] text-white"
-                      : "border-[#E6E2EC] bg-white text-[#6B6671] hover:text-[#141216]"
+                      ? "border-[#4D6943] bg-[#4D6943] text-white"
+                      : "border-[#DFE5DA] bg-white text-[#667263] hover:text-[#1B251A]"
                   }`}
                 >
                   {lang.label}
@@ -505,20 +505,20 @@ export function VoiceDuplexOverlay({
           </div>
         </div>
 
-        <div className="p-5 bg-[#FAF9FB] border-b border-[#E6E2EC] flex flex-col items-center gap-4">
+        <div className="p-5 bg-[#F5F9F2] border-b border-[#DFE5DA] flex flex-col items-center gap-4">
           <div
             aria-label="Audio waveform visualizer"
-            className="h-24 w-full max-w-xs rounded-2xl border border-[#E6E2EC] bg-white px-6 py-4 flex items-end justify-center gap-3"
+            className="h-24 w-full max-w-xs rounded-2xl border border-[#DFE5DA] bg-white px-6 py-4 flex items-end justify-center gap-3"
           >
             {bars.map((height, idx) => (
               <div
                 key={idx}
                 className={`w-5 h-full rounded-full origin-bottom transition-transform duration-75 ease-out ${
                   duplexState === "interrupted"
-                    ? "bg-[#2E1434]"
+                    ? "bg-[#1E291B]"
                     : duplexState === "speaking"
-                      ? "bg-[#141216]"
-                      : "bg-[#4B2354]"
+                      ? "bg-[#1B251A]"
+                      : "bg-[#4D6943]"
                 }`}
                 style={{ transform: `scaleY(${Math.max(0.12, height)})` }}
               />
@@ -531,7 +531,7 @@ export function VoiceDuplexOverlay({
                 <button
                   type="button"
                   onClick={() => void startLiveSession()}
-                  className="brutal-btn cursor-pointer bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] px-5 py-2.5 text-xs inline-flex items-center gap-2"
+                  className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-5 py-2.5 text-xs inline-flex items-center gap-2"
                 >
                   <Mic className="h-4 w-4" />
                   Start Live Voice
@@ -546,7 +546,7 @@ export function VoiceDuplexOverlay({
                       engineRef.current?.setMuted(next);
                     }}
                     className={`brutal-btn cursor-pointer px-3.5 py-2 text-xs inline-flex items-center gap-1.5 ${
-                      isMuted ? "bg-[#F2E5F6] text-[#4B2354]" : "bg-white text-[#141216]"
+                      isMuted ? "bg-[#E9F3E4] text-[#4D6943]" : "bg-white text-[#1B251A]"
                     }`}
                   >
                     {isMuted ? (
@@ -567,7 +567,7 @@ export function VoiceDuplexOverlay({
                         haptic.warning();
                         engineRef.current?.flushPlaybackQueue(true);
                       }}
-                      className="brutal-btn cursor-pointer bg-[#F2E5F6] text-[#4B2354] border-[#DEC6E6] px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                      className="brutal-btn cursor-pointer bg-[#E9F3E4] text-[#4D6943] border-[#D3E0CE] px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
                     >
                       <Volume2 className="h-4 w-4" />
                       Barge-In Stop
@@ -580,7 +580,7 @@ export function VoiceDuplexOverlay({
                       haptic.rigid();
                       void stopLiveSession();
                     }}
-                    className="brutal-btn cursor-pointer bg-[#141216] hover:bg-[#2A2630] text-white border-[#141216] px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                    className="brutal-btn cursor-pointer bg-[#1B251A] hover:bg-[#2F3D2B] text-white border-[#1B251A] px-4 py-2 text-xs inline-flex items-center gap-1.5"
                   >
                     <PhoneOff className="h-4 w-4" />
                     End Call
@@ -603,8 +603,8 @@ export function VoiceDuplexOverlay({
                 disabled={isProcessingPtt}
                 className={`brutal-btn cursor-pointer px-5 py-2.5 text-xs inline-flex items-center gap-2 ${
                   isRecordingPtt
-                    ? "bg-[#4B2354] text-white border-[#4B2354]"
-                    : "bg-[#F2E5F6] text-[#4B2354] border-[#DEC6E6]"
+                    ? "bg-[#4D6943] text-white border-[#4D6943]"
+                    : "bg-[#E9F3E4] text-[#4D6943] border-[#D3E0CE]"
                 }`}
               >
                 <Mic className="h-4 w-4" />
@@ -627,7 +627,7 @@ export function VoiceDuplexOverlay({
               setIsPushToTalk(nextPtt);
               setErrorMsg(null);
             }}
-            className="rounded-lg border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] text-[#6B6671] hover:text-[#141216] px-3 py-1 font-mono text-[10px] font-medium cursor-pointer"
+            className="rounded-lg border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] text-[#667263] hover:text-[#1B251A] px-3 py-1 font-mono text-[10px] font-medium cursor-pointer"
           >
             {isPushToTalk
               ? "Switch to Full-Duplex Live"
@@ -635,13 +635,13 @@ export function VoiceDuplexOverlay({
           </button>
 
           {providerNote ? (
-            <div className="w-full rounded-lg border border-[#DEC6E6] bg-[#F2E5F6] text-[#4B2354] px-3 py-2 font-mono text-[11px]">
+            <div className="w-full rounded-lg border border-[#D3E0CE] bg-[#E9F3E4] text-[#4D6943] px-3 py-2 font-mono text-[11px]">
               {providerNote}
             </div>
           ) : null}
 
           {errorMsg ? (
-            <div className="w-full rounded-lg border border-[#4B2354] bg-[#2E1434] text-white px-3 py-2 font-mono text-[11px]">
+            <div className="w-full rounded-lg border border-[#4D6943] bg-[#1E291B] text-white px-3 py-2 font-mono text-[11px]">
               {errorMsg}
             </div>
           ) : null}
@@ -649,14 +649,14 @@ export function VoiceDuplexOverlay({
 
         <div className="flex-1 overflow-y-auto p-3.5 bg-white min-h-[160px] max-h-[250px] space-y-2.5">
           {transcript.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#DCD6E6] bg-[#FAF9FB] p-3 text-xs text-[#6B6671]">
+            <div className="rounded-xl border border-dashed border-[#DAE2D7] bg-[#F5F9F2] p-3 text-xs text-[#667263]">
               Speak naturally in English, Hindi, or Hinglish—or say{" "}
-              <strong className="text-[#141216]">&ldquo;Start a 25-minute Pomodoro&rdquo;</strong> to trigger the live timer.
+              <strong className="text-[#1B251A]">&ldquo;Start a 25-minute Pomodoro&rdquo;</strong> to trigger the live timer.
             </div>
           ) : (
-            <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#E6E2EC]">
-                <span className="font-mono text-[10px] font-semibold uppercase text-[#4B2354]">
+            <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#DFE5DA]">
+                <span className="font-mono text-[10px] font-semibold uppercase text-[#4D6943]">
                   Tutor Notes · Live Flow
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -678,7 +678,7 @@ export function VoiceDuplexOverlay({
                         window.setTimeout(() => setCopiedNotes(false), 1500);
                       });
                     }}
-                    className="rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1 cursor-pointer"
+                    className="rounded-md border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#1B251A] inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedNotes ? (
                       <>
@@ -705,7 +705,7 @@ export function VoiceDuplexOverlay({
                         void stopLiveSession();
                         onClose();
                       }}
-                      className="rounded-md border border-[#DEC6E6] bg-[#F2E5F6] hover:bg-[#E7D0EE] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4B2354] cursor-pointer"
+                      className="rounded-md border border-[#D3E0CE] bg-[#E9F3E4] hover:bg-[#E2EFDC] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4D6943] cursor-pointer"
                     >
                       Save to Chat
                     </button>
@@ -713,15 +713,15 @@ export function VoiceDuplexOverlay({
                 </div>
               </div>
 
-              <div className="space-y-2 text-[13px] leading-relaxed text-[#141216]">
+              <div className="space-y-2 text-[13px] leading-relaxed text-[#1B251A]">
                 {transcript.map((item) => {
                   if (item.speaker === "user") {
                     return (
                       <div
                         key={item.id}
-                        className="text-xs text-[#6B6671] italic border-l-2 border-[#DEC6E6] pl-2.5 py-0.5"
+                        className="text-xs text-[#667263] italic border-l-2 border-[#D3E0CE] pl-2.5 py-0.5"
                       >
-                        <span className="font-mono text-[10px] not-italic font-semibold uppercase text-[#4B2354] mr-1.5">
+                        <span className="font-mono text-[10px] not-italic font-semibold uppercase text-[#4D6943] mr-1.5">
                           You:
                         </span>
                         {item.text}
@@ -732,14 +732,14 @@ export function VoiceDuplexOverlay({
                     return (
                       <div
                         key={item.id}
-                        className="inline-flex items-center rounded-md border border-[#DEC6E6] bg-[#F2E5F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#4B2354]"
+                        className="inline-flex items-center rounded-md border border-[#D3E0CE] bg-[#E9F3E4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#4D6943]"
                       >
                         {item.text}
                       </div>
                     );
                   }
                   return (
-                    <p key={item.id} className="whitespace-pre-wrap text-[#141216]">
+                    <p key={item.id} className="whitespace-pre-wrap text-[#1B251A]">
                       {item.text}
                     </p>
                   );
@@ -752,7 +752,7 @@ export function VoiceDuplexOverlay({
 
         <form
           onSubmit={handleQuickTextSubmit}
-          className="border-t border-[#E6E2EC] bg-[#FAF9FB] p-2.5 flex items-center gap-2"
+          className="border-t border-[#DFE5DA] bg-[#F5F9F2] p-2.5 flex items-center gap-2"
         >
           <input
             type="text"
@@ -764,7 +764,7 @@ export function VoiceDuplexOverlay({
           <button
             type="submit"
             disabled={!quickText.trim() || isProcessingPtt}
-            className="brutal-btn cursor-pointer bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] px-3 py-1.5 text-xs inline-flex items-center gap-1 disabled:opacity-40"
+            className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-3 py-1.5 text-xs inline-flex items-center gap-1 disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
           </button>

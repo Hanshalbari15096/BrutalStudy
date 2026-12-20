@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 06 Flashcard Stack: Two offset crisp rounded cards collapsing into one icon -->
+  <rect x="20" y="9" width="32" height="38" rx="8" fill="#7E9775" transform="rotate(9 36 28)"/>
+  <rect x="12" y="16" width="32" height="38" rx="8" fill="#1B251A" transform="rotate(-6 28 35)"/>
+  <circle cx="27" cy="31" r="4.5" fill="#EBF2E5"/>
+</svg>

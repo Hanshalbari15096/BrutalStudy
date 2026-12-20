@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 07 Focus Brackets: Opposing bold chevrons framing a sharp negative-space diamond -->
+  <path d="M25 13L8 32L25 51" stroke="#1B251A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 13L56 32L39 51" stroke="#4D6943" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="32,24 39,32 32,40 25,32" fill="#1B251A"/>
+</svg>

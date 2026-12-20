@@ -91,9 +91,9 @@ export function FlashcardDeck({
       aria-label="SM-2 Revision Flashcard Deck"
       className="brutal-card overflow-hidden"
     >
-      <div className="border-b border-[#E6E2EC] px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
-        <span className="text-xs font-semibold text-[#141216] flex items-center gap-1.5">
-          <Layers className="h-3.5 w-3.5 text-[#4B2354]" strokeWidth={2} />
+      <div className="border-b border-[#DFE5DA] px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
+        <span className="text-xs font-semibold text-[#1B251A] flex items-center gap-1.5">
+          <Layers className="h-3.5 w-3.5 text-[#4D6943]" strokeWidth={2} />
           SM-2 Deck
         </span>
         <div className="flex items-center gap-1.5">
@@ -102,31 +102,31 @@ export function FlashcardDeck({
               type="button"
               onClick={onOpenVisualStudio}
               title="Make visual flashcards from handwritten notes"
-              className="rounded-md bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2 py-0.5 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="rounded-md bg-[#4D6943] hover:bg-[#405A37] text-white px-2 py-0.5 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Sparkles className="h-3 w-3" />
               Visual
             </button>
           ) : null}
-          <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] font-mono text-[10px] font-semibold px-1.5 py-0.5 uppercase">
+          <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] font-mono text-[10px] font-semibold px-1.5 py-0.5 uppercase">
             {dueCards.length} due / {cards.length}
           </span>
           <button
             type="button"
             onClick={() => setShowAddForm(!showAddForm)}
             title="Add flashcard"
-            className="rounded-md border border-[#E6E2EC] bg-white p-1 text-[#6B6671] hover:text-[#141216] cursor-pointer hover:bg-[#FAF9FB]"
+            className="rounded-md border border-[#DFE5DA] bg-white p-1 text-[#667263] hover:text-[#1B251A] cursor-pointer hover:bg-[#F5F9F2]"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="p-3 space-y-3 bg-[#FAF9FB]">
+      <div className="p-3 space-y-3 bg-[#F5F9F2]">
         {showAddForm ? (
           <form
             onSubmit={handleAddSubmit}
-            className="rounded-xl border border-[#E6E2EC] bg-white p-2.5 space-y-2"
+            className="rounded-xl border border-[#DFE5DA] bg-white p-2.5 space-y-2"
           >
             <input
               type="text"
@@ -152,7 +152,7 @@ export function FlashcardDeck({
             <button
               type="submit"
               disabled={isSaving || !topic.trim() || !front.trim() || !back.trim()}
-              className="brutal-btn cursor-pointer w-full bg-[#4B2354] text-white border-[#4B2354] py-1.5 text-xs disabled:opacity-50"
+              className="brutal-btn cursor-pointer w-full bg-[#4D6943] text-white border-[#4D6943] py-1.5 text-xs disabled:opacity-50"
             >
               {isSaving ? "Saving..." : "Save SM-2 Card"}
             </button>
@@ -160,14 +160,14 @@ export function FlashcardDeck({
         ) : null}
 
         {!currentCard ? (
-          <div className="rounded-lg border border-dashed border-[#DCD6E6] bg-white p-3 text-xs text-[#6B6671]">
-            Switch to <code className="bg-[#F2E5F6] text-[#4B2354] px-1 rounded">/revise</code> or click{" "}
+          <div className="rounded-lg border border-dashed border-[#DAE2D7] bg-white p-3 text-xs text-[#667263]">
+            Switch to <code className="bg-[#E9F3E4] text-[#4D6943] px-1 rounded">/revise</code> or click{" "}
             <strong>+</strong> to generate SM-2 active-recall flashcards.
           </div>
         ) : (
-          <div className="rounded-xl border border-[#E6E2EC] bg-white p-3 space-y-2.5">
+          <div className="rounded-xl border border-[#DFE5DA] bg-white p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold truncate">
+              <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-semibold truncate">
                 {currentCard.topic}
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -177,8 +177,8 @@ export function FlashcardDeck({
                     <span
                       className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                         due.isDue
-                          ? "bg-[#4B2354] text-white"
-                          : "bg-[#F3F1F5] text-[#6B6671]"
+                          ? "bg-[#4D6943] text-white"
+                          : "bg-[#EEF3E9] text-[#667263]"
                       }`}
                     >
                       {due.text}
@@ -192,14 +192,14 @@ export function FlashcardDeck({
                     haptic.rigid();
                     void onDeleteCard(currentCard.id);
                   }}
-                  className="rounded p-1 text-[#6B6671] hover:bg-[#F2E5F6] hover:text-[#4B2354] cursor-pointer"
+                  className="rounded p-1 text-[#667263] hover:bg-[#E9F3E4] hover:text-[#4D6943] cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
               </div>
             </div>
 
-            <div className="text-xs font-medium text-[#141216] leading-relaxed">
+            <div className="text-xs font-medium text-[#1B251A] leading-relaxed">
               {currentCard.front_question}
             </div>
 
@@ -211,14 +211,14 @@ export function FlashcardDeck({
                   animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: MOTION_EASE_OUT }}
-                  className="space-y-2.5 border-t border-[#E6E2EC] pt-2.5"
+                  className="space-y-2.5 border-t border-[#DFE5DA] pt-2.5"
                 >
-                  <div className="rounded-lg bg-[#FAF9FB] border border-[#E6E2EC] p-2.5 text-xs text-[#141216] leading-relaxed">
+                  <div className="rounded-lg bg-[#F5F9F2] border border-[#DFE5DA] p-2.5 text-xs text-[#1B251A] leading-relaxed">
                     {currentCard.back_answer}
                   </div>
 
                   <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase text-[#6B6671] mb-1.5">
+                    <div className="font-mono text-[10px] font-semibold uppercase text-[#667263] mb-1.5">
                       Rate Recall (0–5 SM-2)
                     </div>
                     <div className="grid grid-cols-6 gap-1">
@@ -230,8 +230,8 @@ export function FlashcardDeck({
                           onClick={() => void handleGrade(item.score)}
                           className={`cursor-pointer rounded-md border py-1 font-mono text-xs font-semibold transition-colors ${
                             item.score < 3
-                              ? "border-[#E6E2EC] bg-[#FAF9FB] text-[#6B6671] hover:bg-[#141216] hover:text-white"
-                              : "border-[#E6DCEB] bg-[#F2E5F6] text-[#4B2354] hover:bg-[#4B2354] hover:text-white"
+                              ? "border-[#DFE5DA] bg-[#F5F9F2] text-[#667263] hover:bg-[#1B251A] hover:text-white"
+                              : "border-[#D9E5D3] bg-[#E9F3E4] text-[#4D6943] hover:bg-[#4D6943] hover:text-white"
                           }`}
                         >
                           {item.label}
@@ -252,7 +252,7 @@ export function FlashcardDeck({
                     haptic.start();
                     setRevealed(true);
                   }}
-                  className="brutal-btn cursor-pointer w-full bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] py-1.5 text-xs inline-flex items-center justify-center gap-1.5"
+                  className="brutal-btn cursor-pointer w-full bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] py-1.5 text-xs inline-flex items-center justify-center gap-1.5"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   Show Answer
@@ -260,7 +260,7 @@ export function FlashcardDeck({
               )}
             </AnimatePresence>
 
-            <div className="flex items-center justify-between font-mono text-[10px] text-[#6B6671] border-t border-[#F0ECF5] pt-2">
+            <div className="flex items-center justify-between font-mono text-[10px] text-[#667263] border-t border-[#EEF3E9] pt-2">
               <span>
                 EF: {currentCard.easiness_factor.toFixed(2)} · Int:{" "}
                 {currentCard.interval_days}d · Reps: {currentCard.repetitions}

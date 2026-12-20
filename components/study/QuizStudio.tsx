@@ -276,19 +276,19 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: 6 }
             }
             transition={{ duration: 0.22, ease: MOTION_EASE_OUT }}
-            className="w-full h-full sm:h-auto sm:max-h-[88dvh] sm:max-w-[700px] bg-white sm:rounded-3xl shadow-2xl border border-[#E6E2EC] flex flex-col overflow-hidden"
+            className="w-full h-full sm:h-auto sm:max-h-[88dvh] sm:max-w-[700px] bg-white sm:rounded-3xl shadow-2xl border border-[#DFE5DA] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <header className="px-4 py-3 border-b border-[#EFEBF4] flex items-center justify-between gap-2 shrink-0 bg-white">
+            <header className="px-4 py-3 border-b border-[#EEF3E9] flex items-center justify-between gap-2 shrink-0 bg-white">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-9 w-9 rounded-xl bg-[#F2E5F6] text-[#4B2354] flex items-center justify-center shrink-0">
+                <div className="h-9 w-9 rounded-xl bg-[#E9F3E4] text-[#4D6943] flex items-center justify-center shrink-0">
                   <ClipboardCheck className="h-4.5 w-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display font-bold text-[15px] text-[#141216] truncate">
+                  <h2 className="font-display font-bold text-[15px] text-[#1B251A] truncate">
                     {quiz ? quiz.title : "Quiz Maker"}
                   </h2>
-                  <p className="text-xs text-[#6B6671] truncate">
+                  <p className="text-xs text-[#667263] truncate">
                     {quiz
                       ? `${quiz.subject} • ${quiz.difficulty} • ${quiz.questions.length} Questions`
                       : "Generate instant MCQ quizzes from a topic, notes, or photos"}
@@ -301,7 +301,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   <button
                     type="button"
                     onClick={handleNewQuiz}
-                    className="rounded-full border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] px-3 py-1.5 text-xs font-semibold text-[#4B2354] cursor-pointer"
+                    className="rounded-full border border-[#DFE5DA] bg-white hover:bg-[#F5F9F2] px-3 py-1.5 text-xs font-semibold text-[#4D6943] cursor-pointer"
                   >
                     New Quiz
                   </button>
@@ -310,7 +310,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   type="button"
                   aria-label="Close quiz studio"
                   onClick={onClose}
-                  className="h-9 w-9 rounded-full border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] flex items-center justify-center text-[#6B6671] cursor-pointer"
+                  className="h-9 w-9 rounded-full border border-[#DFE5DA] bg-white hover:bg-[#F5F9F2] flex items-center justify-center text-[#667263] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -322,22 +322,22 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               <form
                 onSubmit={(e) => void handleGenerate(e)}
                 onPaste={(e) => void handlePaste(e)}
-                className="flex-1 overflow-y-auto bg-[#FAF9FB] flex flex-col"
+                className="flex-1 overflow-y-auto bg-[#F5F9F2] flex flex-col"
               >
                 {/* Top underline tabs: Upload a file | Paste text */}
-                <div className="flex items-center gap-6 px-5 border-b border-[#E6E2EC] bg-white shrink-0">
+                <div className="flex items-center gap-6 px-5 border-b border-[#DFE5DA] bg-white shrink-0">
                   <button
                     type="button"
                     onClick={() => setInputMode("file")}
                     className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
                       inputMode === "file"
-                        ? "text-[#4B2354]"
-                        : "text-[#6B6671] hover:text-[#141216]"
+                        ? "text-[#4D6943]"
+                        : "text-[#667263] hover:text-[#1B251A]"
                     }`}
                   >
                     Upload a file
                     {inputMode === "file" ? (
-                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4B2354]" />
+                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
                     ) : null}
                   </button>
                   <button
@@ -345,13 +345,13 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     onClick={() => setInputMode("text")}
                     className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
                       inputMode === "text"
-                        ? "text-[#4B2354]"
-                        : "text-[#6B6671] hover:text-[#141216]"
+                        ? "text-[#4D6943]"
+                        : "text-[#667263] hover:text-[#1B251A]"
                     }`}
                   >
                     Paste text
                     {inputMode === "text" ? (
-                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4B2354]" />
+                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
                     ) : null}
                   </button>
                 </div>
@@ -390,31 +390,31 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                         }}
                         className={`rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-colors ${
                           isDragging
-                            ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                            : "border-[#D5CEE0] bg-white hover:border-[#9B6EA8]"
+                            ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                            : "border-[#D3DCD1] bg-white hover:border-[#7E9775]"
                         }`}
                       >
                         <Upload
-                          className="h-6 w-6 mx-auto text-[#4B2354] mb-3"
+                          className="h-6 w-6 mx-auto text-[#4D6943] mb-3"
                           strokeWidth={1.8}
                         />
-                        <p className="text-sm font-semibold text-[#141216]">
+                        <p className="text-sm font-semibold text-[#1B251A]">
                           Drop files here or{" "}
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="underline underline-offset-2 text-[#4B2354] hover:text-[#5C2D67] cursor-pointer"
+                            className="underline underline-offset-2 text-[#4D6943] hover:text-[#405A37] cursor-pointer"
                           >
                             browse
                           </button>
                         </p>
-                        <p className="text-xs text-[#6B6671] mt-1.5">
+                        <p className="text-xs text-[#667263] mt-1.5">
                           PDF, photos of handwritten notes, .txt or .md · up to 15MB
                         </p>
                         <button
                           type="button"
                           onClick={() => cameraInputRef.current?.click()}
-                          className="mt-3 rounded-full border border-[#E6E2EC] bg-[#FAF9FB] hover:bg-[#F2E5F6] text-[#4B2354] px-3.5 py-1 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="mt-3 rounded-full border border-[#DFE5DA] bg-[#F5F9F2] hover:bg-[#E9F3E4] text-[#4D6943] px-3.5 py-1 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <Camera className="h-3.5 w-3.5" />
                           Take photo
@@ -426,7 +426,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                           {previews.map((p, idx) => (
                             <div
                               key={p.id}
-                              className="relative shrink-0 w-16 h-20 rounded-xl border border-[#E6E2EC] overflow-hidden bg-white flex items-center justify-center text-[10px] font-mono text-[#6B6671]"
+                              className="relative shrink-0 w-16 h-20 rounded-xl border border-[#DFE5DA] overflow-hidden bg-white flex items-center justify-center text-[10px] font-mono text-[#667263]"
                             >
                               {p.url ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -449,7 +449,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                                     prev.filter((item) => item.id !== p.id)
                                   );
                                 }}
-                                className="absolute top-1 right-1 h-4.5 w-4.5 rounded-full bg-[#141216]/80 text-white flex items-center justify-center cursor-pointer"
+                                className="absolute top-1 right-1 h-4.5 w-4.5 rounded-full bg-[#1B251A]/80 text-white flex items-center justify-center cursor-pointer"
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>
@@ -461,10 +461,10 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   ) : (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#141216]">
+                        <span className="text-xs font-semibold text-[#1B251A]">
                           Paste your notes
                         </span>
-                        <span className="font-mono text-[10px] text-[#6B6671]">
+                        <span className="font-mono text-[10px] text-[#667263]">
                           {noteText.length} chars
                         </span>
                       </div>
@@ -481,13 +481,13 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   {/* Subject & Title (optional) 2-column row */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-semibold text-[#141216] mb-1.5">
+                      <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
                         Subject
                       </label>
                       <select
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
-                        className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#141216]"
+                        className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#1B251A]"
                       >
                         <option value="Auto">Work it out from my notes</option>
                         <option value="Phy">Physics (Phy)</option>
@@ -500,9 +500,9 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#141216] mb-1.5">
+                      <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
                         Title{" "}
-                        <span className="font-normal text-[#6B6671]">
+                        <span className="font-normal text-[#667263]">
                           (optional)
                         </span>
                       </label>
@@ -511,14 +511,14 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
                         placeholder="e.g. Lecture 12: Electrostatics"
-                        className="brutal-input w-full px-3 py-2.5 text-sm text-[#141216]"
+                        className="brutal-input w-full px-3 py-2.5 text-sm text-[#1B251A]"
                       />
                     </div>
                   </div>
 
                   {/* Radio option cards */}
                   <div className="space-y-2.5">
-                    <span className="block text-xs font-semibold text-[#141216]">
+                    <span className="block text-xs font-semibold text-[#1B251A]">
                       After the notes are read
                     </span>
 
@@ -528,27 +528,27 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                         onClick={() => setAfterMode("customize")}
                         className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                           afterMode === "customize"
-                            ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                            : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB]"
+                            ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                            : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
                         }`}
                       >
                         <div className="flex items-start gap-3">
                           <span
                             className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                               afterMode === "customize"
-                                ? "border-[#4B2354]"
-                                : "border-[#B5AFC0]"
+                                ? "border-[#4D6943]"
+                                : "border-[#ACB4B2]"
                             }`}
                           >
                             {afterMode === "customize" ? (
-                              <span className="h-2 w-2 rounded-full bg-[#4B2354]" />
+                              <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
                             ) : null}
                           </span>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-[#141216]">
+                            <p className="text-sm font-semibold text-[#1B251A]">
                               Customize questions &amp; difficulty
                             </p>
-                            <p className="text-xs text-[#6B6671] mt-0.5">
+                            <p className="text-xs text-[#667263] mt-0.5">
                               Choose question count and difficulty level before generating the quiz.
                             </p>
 
@@ -570,8 +570,8 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                                       }}
                                       className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
                                         questionCount === cnt
-                                          ? "bg-[#4B2354] text-white border-[#4B2354]"
-                                          : "bg-white text-[#141216] border-[#E6E2EC] hover:border-[#4B2354]/40"
+                                          ? "bg-[#4D6943] text-white border-[#4D6943]"
+                                          : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
                                       }`}
                                     >
                                       {cnt} Qs
@@ -592,8 +592,8 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                                         }}
                                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize border cursor-pointer transition-colors ${
                                           difficulty === lvl
-                                            ? "bg-[#4B2354] text-white border-[#4B2354]"
-                                            : "bg-white text-[#141216] border-[#E6E2EC] hover:border-[#4B2354]/40"
+                                            ? "bg-[#4D6943] text-white border-[#4D6943]"
+                                            : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
                                         }`}
                                       >
                                         {lvl}
@@ -612,27 +612,27 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                         onClick={() => setAfterMode("auto")}
                         className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                           afterMode === "auto"
-                            ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                            : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB]"
+                            ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                            : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
                         }`}
                       >
                         <div className="flex items-start gap-3">
                           <span
                             className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                               afterMode === "auto"
-                                ? "border-[#4B2354]"
-                                : "border-[#B5AFC0]"
+                                ? "border-[#4D6943]"
+                                : "border-[#ACB4B2]"
                             }`}
                           >
                             {afterMode === "auto" ? (
-                              <span className="h-2 w-2 rounded-full bg-[#4B2354]" />
+                              <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
                             ) : null}
                           </span>
                           <div>
-                            <p className="text-sm font-semibold text-[#141216]">
+                            <p className="text-sm font-semibold text-[#1B251A]">
                               Make the quiz straight away
                             </p>
-                            <p className="text-xs text-[#6B6671] mt-0.5">
+                            <p className="text-xs text-[#667263] mt-0.5">
                               Auto 5 questions, medium difficulty, instant MCQ quiz.
                             </p>
                           </div>
@@ -649,14 +649,14 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                 </div>
 
                 {/* Bottom Right Pill CTA (no Public toggle) */}
-                <div className="px-5 py-3.5 border-t border-[#E6E2EC] bg-white flex items-center justify-end gap-2 shrink-0">
+                <div className="px-5 py-3.5 border-t border-[#DFE5DA] bg-white flex items-center justify-end gap-2 shrink-0">
                   <button
                     type="submit"
                     disabled={
                       isGenerating ||
                       (!topic.trim() && !noteText.trim() && previews.length === 0)
                     }
-                    className="cursor-pointer rounded-full bg-[#4B2354] hover:bg-[#5C2D67] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-45"
+                    className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-45"
                   >
                     {isGenerating ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -667,12 +667,12 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               </form>
             ) : showResults ? (
               /* VIEW 3: RESULTS SUMMARY */
-              <div className="flex-1 overflow-y-auto p-5 bg-[#FAF9FB] space-y-4">
-                <div className="rounded-2xl bg-white border border-[#E6E2EC] p-5 text-center space-y-2">
-                  <div className="mx-auto h-12 w-12 rounded-2xl bg-[#F2E5F6] text-[#4B2354] flex items-center justify-center">
+              <div className="flex-1 overflow-y-auto p-5 bg-[#F5F9F2] space-y-4">
+                <div className="rounded-2xl bg-white border border-[#DFE5DA] p-5 text-center space-y-2">
+                  <div className="mx-auto h-12 w-12 rounded-2xl bg-[#E9F3E4] text-[#4D6943] flex items-center justify-center">
                     <Trophy className="h-6 w-6" />
                   </div>
-                  <h3 className="font-display font-bold text-2xl text-[#141216]">
+                  <h3 className="font-display font-bold text-2xl text-[#1B251A]">
                     {score} / {quiz.questions.length}
                   </h3>
                   <span
@@ -691,7 +691,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     <button
                       type="button"
                       onClick={handleRetry}
-                      className="brutal-btn cursor-pointer bg-white px-4 py-2 text-xs inline-flex items-center gap-1.5 text-[#141216]"
+                      className="brutal-btn cursor-pointer bg-white px-4 py-2 text-xs inline-flex items-center gap-1.5 text-[#1B251A]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Retry Quiz
@@ -699,7 +699,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     <button
                       type="button"
                       onClick={handleNewQuiz}
-                      className="brutal-btn cursor-pointer bg-[#4B2354] text-white border-[#4B2354] px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                      className="brutal-btn cursor-pointer bg-[#4D6943] text-white border-[#4D6943] px-4 py-2 text-xs inline-flex items-center gap-1.5"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       New Quiz
@@ -714,7 +714,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     return (
                       <div
                         key={q.id}
-                        className="rounded-xl bg-white border border-[#E6E2EC] p-3.5 space-y-1.5"
+                        className="rounded-xl bg-white border border-[#DFE5DA] p-3.5 space-y-1.5"
                       >
                         <div className="flex items-start gap-2">
                           {isRight ? (
@@ -722,7 +722,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                           ) : (
                             <XCircle className="h-4 w-4 text-[#DC2626] shrink-0 mt-0.5" />
                           )}
-                          <p className="text-xs font-semibold text-[#141216]">
+                          <p className="text-xs font-semibold text-[#1B251A]">
                             {idx + 1}. {q.question}
                           </p>
                         </div>
@@ -734,7 +734,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                             Your answer: {q.options[userAns]}
                           </p>
                         ) : null}
-                        <p className="pl-6 text-[11px] text-[#6B6671] leading-relaxed">
+                        <p className="pl-6 text-[11px] text-[#667263] leading-relaxed">
                           {q.explanation}
                         </p>
                       </div>
@@ -744,18 +744,18 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               </div>
             ) : currentQuestion ? (
               /* VIEW 2: ACTIVE QUESTION */
-              <div className="flex-1 overflow-y-auto p-5 bg-[#FAF9FB] space-y-4">
+              <div className="flex-1 overflow-y-auto p-5 bg-[#F5F9F2] space-y-4">
                 {/* Progress */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-[#6B6671]">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[#667263]">
                     <span>
                       Question {currentIdx + 1} of {quiz.questions.length}
                     </span>
                     <span>Score: {score}</span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-[#E6E2EC] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[#DFE5DA] overflow-hidden">
                     <div
-                      className="h-full bg-[#4B2354] transition-all duration-200"
+                      className="h-full bg-[#4D6943] transition-all duration-200"
                       style={{
                         width: `${((currentIdx + 1) / quiz.questions.length) * 100}%`,
                       }}
@@ -763,8 +763,8 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#E6E2EC] p-4 sm:p-5 space-y-4">
-                  <h3 className="font-display font-bold text-base text-[#141216] leading-snug">
+                <div className="rounded-2xl bg-white border border-[#DFE5DA] p-4 sm:p-5 space-y-4">
+                  <h3 className="font-display font-bold text-base text-[#1B251A] leading-snug">
                     {currentQuestion.question}
                   </h3>
 
@@ -773,7 +773,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                       const isPicked = selectedOption === oIdx;
                       const isCorrect = oIdx === currentQuestion.correctIndex;
                       let style =
-                        "border-[#E6E2EC] bg-white text-[#141216] hover:border-[#4B2354]/40 hover:bg-[#FAF9FB]";
+                        "border-[#DFE5DA] bg-white text-[#1B251A] hover:border-[#4D6943]/40 hover:bg-[#F5F9F2]";
                       if (hasAnswered) {
                         if (isCorrect) {
                           style =
@@ -782,7 +782,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                           style =
                             "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]";
                         } else {
-                          style = "border-[#EFEBF4] bg-[#FAF9FB] text-[#6B6671]";
+                          style = "border-[#EEF3E9] bg-[#F5F9F2] text-[#667263]";
                         }
                       }
 
@@ -813,7 +813,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   </div>
 
                   {hasAnswered ? (
-                    <div className="rounded-xl bg-[#F2E5F6]/60 border border-[#DEC6E6] p-3 text-xs text-[#2E1434] leading-relaxed">
+                    <div className="rounded-xl bg-[#E9F3E4]/60 border border-[#D3E0CE] p-3 text-xs text-[#1E291B] leading-relaxed">
                       <strong className="font-semibold">Explanation:</strong>{" "}
                       {currentQuestion.explanation}
                     </div>
@@ -825,7 +825,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     type="button"
                     disabled={!hasAnswered}
                     onClick={handleNext}
-                    className="brutal-btn cursor-pointer bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] px-5 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-5 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
                   >
                     {currentIdx >= quiz.questions.length - 1
                       ? "View Results"

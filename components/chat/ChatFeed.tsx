@@ -62,11 +62,12 @@ function RedVioletStarburst() {
       className="shrink-0"
     >
       <path
-        d="M16 2V30M2 16H30M5.8 5.8L26.2 26.2M26.2 5.8L5.8 26.2M11 3.1L21 28.9M28.9 11L3.1 21M21 3.1L11 28.9M28.9 21L3.1 11"
-        stroke="#4B2354"
+        d="M20.5 16H31M19.9 18.25L28.9 23.5M18.25 19.9L23.5 28.9M16 20.5V31M13.75 19.9L8.5 28.9M12.1 18.25L3.1 23.5M11.5 16H1M12.1 13.75L3.1 8.5M13.75 12.1L8.5 3.1M16 11.5V1M18.25 12.1L23.5 3.1M19.9 13.75L28.9 8.5"
+        stroke="#4D6943"
         strokeWidth="2.1"
         strokeLinecap="round"
       />
+      <circle cx="16" cy="16" r="4.6" fill="#4D6943" />
     </svg>
   );
 }
@@ -120,22 +121,22 @@ export function ChatFeed({
         <div className="w-full max-w-2xl mx-auto text-center space-y-3.5">
           <div className="inline-flex items-center justify-center gap-3">
             <RedVioletStarburst />
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141216]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1B251A]">
               {activeRole === "jugaad_mode"
                 ? "Exam survival mode"
                 : `Ready for ${roleMeta.name}`}
             </h1>
           </div>
 
-          <p className="text-sm text-[#6B6671] max-w-lg mx-auto leading-relaxed">
+          <p className="text-sm text-[#6A7467] max-w-lg mx-auto leading-relaxed">
             {roleMeta.tagline}.{" "}
             {isModelStandby ? (
-              <span className="text-[#4B2354] font-medium">
+              <span className="text-[#4D6943] font-medium">
                 Gateway standby — connect OmniRoute or FCC in the context panel.
               </span>
             ) : (
               <span>
-                Using <strong className="text-[#141216] font-medium">{activeModelLabel}</strong>.
+                Using <strong className="text-[#556256] font-medium">{activeModelLabel}</strong>.
               </span>
             )}
           </p>
@@ -145,9 +146,9 @@ export function ChatFeed({
               <button
                 type="button"
                 onClick={onOpenGraderModal}
-                className="cursor-pointer rounded-xl border border-[#DED9E6] bg-white hover:border-[#4B2354] hover:bg-[#FAF9FB] text-[#141216] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
+                className="cursor-pointer rounded-xl border border-[#DFE5DA] bg-white hover:border-[#4D6943] hover:bg-[#F5F9F2] text-[#1B251A] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
               >
-                <Upload className="h-3.5 w-3.5 text-[#4B2354]" />
+                <Upload className="h-3.5 w-3.5 text-[#4D6943]" />
                 Upload Assignment / Rubric
               </button>
             ) : null}
@@ -156,9 +157,9 @@ export function ChatFeed({
               <button
                 type="button"
                 onClick={onOpenVoiceOverlay}
-                className="cursor-pointer rounded-xl border border-[#DED9E6] bg-white hover:border-[#4B2354] hover:bg-[#FAF9FB] text-[#141216] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
+                className="cursor-pointer rounded-xl border border-[#DFE5DA] bg-white hover:border-[#4D6943] hover:bg-[#F5F9F2] text-[#1B251A] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 transition-colors"
               >
-                <Mic className="h-3.5 w-3.5 text-[#4B2354]" />
+                <Mic className="h-3.5 w-3.5 text-[#4D6943]" />
                 Start Full-Duplex Voice
               </button>
             ) : null}
@@ -166,9 +167,9 @@ export function ChatFeed({
             <button
               type="button"
               onClick={() => onRunSamplePrompt(roleMeta.samplePrompt)}
-              className="cursor-pointer rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/55 hover:bg-[#F2E5F6] text-[#4B2354] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 max-w-xl text-center transition-colors"
+              className="cursor-pointer rounded-xl border border-[#DFE6DA] bg-[#F5FAF2] hover:bg-[#EDF5E9] text-[#2F3A2F] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 max-w-xl text-center transition-colors"
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#8B9789]" />
               <span className="line-clamp-1">&ldquo;{cleanSamplePreview}&rdquo;</span>
             </button>
           </div>
@@ -203,10 +204,10 @@ export function ChatFeed({
                   className="no-print group ml-auto max-w-[82%] space-y-1.5"
                 >
                   <div
-                    className={`rounded-2xl rounded-tr-sm border px-4 py-3 text-[#141216] ${
+                    className={`rounded-2xl rounded-tr-sm border px-4 py-3 text-[#1B251A] ${
                       isFailedPrompt
-                        ? "bg-[#FDF2F8] border-[#C79CD4]"
-                        : "bg-[#F3F1F5] border-[#E6E2EC]"
+                        ? "bg-[#FEF2F2] border-[#FCA5A5]"
+                        : "bg-[#EEF3E9] border-[#DFE5DA]"
                     }`}
                   >
                     {isEditing ? (
@@ -231,13 +232,13 @@ export function ChatFeed({
                             }
                           }}
                           autoFocus
-                          className="w-full rounded-xl border border-[#C79CD4] bg-white px-3 py-2 text-sm text-[#141216] focus:outline-none focus:ring-2 focus:ring-[#4B2354]/20"
+                          className="w-full rounded-xl border border-[#7E9775] bg-white px-3 py-2 text-sm text-[#1B251A] focus:outline-none focus:ring-2 focus:ring-[#4D6943]/20"
                         />
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => setEditingIndex(null)}
-                            className="cursor-pointer rounded-lg border border-[#E6E2EC] bg-white px-2.5 py-1 text-[11px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1"
+                            className="cursor-pointer rounded-lg border border-[#DFE5DA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#667263] hover:text-[#1B251A] inline-flex items-center gap-1"
                           >
                             <X className="h-3 w-3" />
                             Cancel
@@ -251,7 +252,7 @@ export function ChatFeed({
                               setEditingIndex(null);
                               onEditAndResend(idx, trimmed);
                             }}
-                            className="cursor-pointer rounded-lg bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1 disabled:opacity-40"
+                            className="cursor-pointer rounded-lg bg-[#4D6943] hover:bg-[#405A37] text-white px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1 disabled:opacity-40"
                           >
                             <Check className="h-3 w-3" />
                             Save &amp; Resend
@@ -282,7 +283,7 @@ export function ChatFeed({
                             setEditDraft(fullText);
                           }}
                           title="Edit this prompt and resend from here"
-                          className="cursor-pointer rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#141216] inline-flex items-center gap-1 disabled:opacity-40"
+                          className="cursor-pointer rounded-md border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#1B251A] inline-flex items-center gap-1 disabled:opacity-40"
                         >
                           <Pencil className="h-2.5 w-2.5" />
                           Edit
@@ -294,7 +295,7 @@ export function ChatFeed({
                           disabled={isBusy}
                           onClick={() => onRewindToMessage(idx, fullText)}
                           title="Rewind chat back to this prompt"
-                          className="cursor-pointer rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F3F1F5] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#4B2354] inline-flex items-center gap-1 disabled:opacity-40"
+                          className="cursor-pointer rounded-md border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#4D6943] inline-flex items-center gap-1 disabled:opacity-40"
                         >
                           <RotateCcw className="h-2.5 w-2.5" />
                           Rewind
@@ -311,12 +312,12 @@ export function ChatFeed({
             return (
               <article
                 key={message.id}
-                className={`${hasPrintableCram ? "" : "no-print "}group rounded-2xl border border-[#E6E2EC] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(20,18,22,0.03)] space-y-3.5`}
+                className={`${hasPrintableCram ? "" : "no-print "}group rounded-2xl border border-[#DFE5DA] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(27,37,26,0.03)] space-y-3.5`}
               >
-                <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-[#F0ECF5]">
+                <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-[#EEF3E9]">
                   <div className="flex items-center gap-2">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#4B2354]" />
-                    <span className="text-xs font-semibold text-[#141216]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#4D6943]" />
+                    <span className="text-xs font-semibold text-[#1B251A]">
                       {roleMeta.name}
                     </span>
                   </div>
@@ -327,13 +328,13 @@ export function ChatFeed({
                         disabled={isBusy}
                         onClick={() => onRewindToMessage(idx + 1)}
                         title="Rewind conversation to right after this answer"
-                        className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 cursor-pointer rounded-md border border-[#E6E2EC] bg-[#FAF9FB] hover:bg-[#F2E5F6] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B6671] hover:text-[#4B2354] inline-flex items-center gap-1 transition-opacity disabled:opacity-40"
+                        className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 cursor-pointer rounded-md border border-[#DFE5DA] bg-[#F5F9F2] hover:bg-[#E9F3E4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#4D6943] inline-flex items-center gap-1 transition-opacity disabled:opacity-40"
                       >
                         <RotateCcw className="h-2.5 w-2.5" />
                         Rewind here
                       </button>
                     ) : null}
-                    <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-semibold">
                       {roleMeta.slashCommand}
                     </span>
                   </div>
@@ -345,7 +346,7 @@ export function ChatFeed({
                     return (
                       <div
                         key={part.toolCallId}
-                        className="no-print rounded-lg border border-[#E6E2EC] bg-[#FAF9FB] px-3 py-2 font-mono text-xs text-[#6B6671] animate-pulse"
+                        className="no-print rounded-lg border border-[#DFE5DA] bg-[#F5F9F2] px-3 py-2 font-mono text-xs text-[#667263] animate-pulse"
                       >
                         Running {toolName}...
                       </div>
@@ -374,14 +375,14 @@ export function ChatFeed({
                     return (
                       <div
                         key={part.toolCallId}
-                        className="no-print rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/50 px-3.5 py-2.5 text-xs font-medium text-[#4B2354] flex flex-wrap items-center justify-between gap-2"
+                        className="no-print rounded-xl border border-[#D9E5D3] bg-[#E9F3E4]/50 px-3.5 py-2.5 text-xs font-medium text-[#4D6943] flex flex-wrap items-center justify-between gap-2"
                       >
                         <span className="inline-flex items-center gap-2 font-mono font-semibold">
                           <Clock className="h-3.5 w-3.5" />
                           POMODORO {action} · {mins}M
                         </span>
                         {taskTitle ? (
-                          <span className="rounded-md bg-white border border-[#E6E2EC] text-[#141216] px-2 py-0.5 text-[11px]">
+                          <span className="rounded-md bg-white border border-[#DFE5DA] text-[#1B251A] px-2 py-0.5 text-[11px]">
                             {taskTitle}
                           </span>
                         ) : null}
@@ -398,20 +399,20 @@ export function ChatFeed({
                     return (
                       <div
                         key={part.toolCallId}
-                        className="no-print rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3 space-y-1.5"
+                        className="no-print rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#4B2354]">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#4D6943]">
                             <Layers className="h-3.5 w-3.5" />
                             {toolName === "schedule_revision_card"
                               ? "Flashcard Scheduled"
                               : "SM-2 Review Updated"}
                           </span>
-                          <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                          <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-semibold">
                             {card.topic} · {card.interval_days}d
                           </span>
                         </div>
-                        <div className="text-xs font-medium text-[#141216]">
+                        <div className="text-xs font-medium text-[#1B251A]">
                           Q: {card.front_question}
                         </div>
                       </div>
@@ -453,7 +454,7 @@ export function ChatFeed({
                     return (
                       <div
                         key={part.toolCallId}
-                        className="no-print rounded-lg border border-[#E6DCEB] bg-[#F2E5F6]/50 text-[#4B2354] px-3 py-1.5 font-mono text-[11px] font-medium inline-flex items-center gap-1.5"
+                        className="no-print rounded-lg border border-[#D9E5D3] bg-[#E9F3E4]/50 text-[#4D6943] px-3 py-1.5 font-mono text-[11px] font-medium inline-flex items-center gap-1.5"
                       >
                         <Brain className="h-3.5 w-3.5" />
                         Saved memory: [{fact.category}] {fact.topic}
@@ -469,7 +470,7 @@ export function ChatFeed({
                     <MarkdownContent content={fullText} />
                   </div>
                 ) : toolParts.length === 0 ? (
-                  <span className="no-print text-xs font-medium text-[#6B6671] animate-pulse">
+                  <span className="no-print text-xs font-medium text-[#667263] animate-pulse">
                     Thinking...
                   </span>
                 ) : null}
@@ -478,16 +479,16 @@ export function ChatFeed({
           })}
 
           {status === "submitted" ? (
-            <div className="no-print inline-flex items-center gap-2 rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/70 px-3 py-1.5 font-mono text-xs font-medium text-[#4B2354]">
-              <span className="h-2 w-2 rounded-full bg-[#4B2354] animate-ping" />
+            <div className="no-print inline-flex items-center gap-2 rounded-xl border border-[#D9E5D3] bg-[#E9F3E4]/70 px-3 py-1.5 font-mono text-xs font-medium text-[#4D6943]">
+              <span className="h-2 w-2 rounded-full bg-[#4D6943] animate-ping" />
               Connecting to {activeModelLabel}...
             </div>
           ) : null}
 
           {error ? (
-            <div className="no-print rounded-xl border border-[#4B2354] bg-[#2E1434] text-white p-3.5 space-y-2.5">
+            <div className="no-print rounded-xl border border-[#4D6943] bg-[#1E291B] text-white p-3.5 space-y-2.5">
               <div className="flex items-start gap-2 font-mono text-xs">
-                <AlertTriangle className="h-4 w-4 text-[#F2E5F6] shrink-0 mt-0.5" />
+                <AlertTriangle className="h-4 w-4 text-[#E9F3E4] shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
                   {error.message || "AI failed to answer this prompt."}
                 </span>
@@ -502,9 +503,9 @@ export function ChatFeed({
                         setEditingIndex(lastUserIndex);
                         setEditDraft(lastUserPromptText);
                       }}
-                      className="cursor-pointer rounded-lg bg-white text-[#141216] hover:bg-[#F2E5F6] px-2.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1.5"
+                      className="cursor-pointer rounded-lg bg-white text-[#1B251A] hover:bg-[#E9F3E4] px-2.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1.5"
                     >
-                      <Pencil className="h-3 w-3 text-[#4B2354]" />
+                      <Pencil className="h-3 w-3 text-[#4D6943]" />
                       Edit Prompt
                     </button>
                   ) : null}

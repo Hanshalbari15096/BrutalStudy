@@ -547,13 +547,13 @@ export function VisualFlashcardStudio({
               reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: 6 }
             }
             transition={{ duration: 0.22, ease: MOTION_EASE_OUT }}
-            className="w-full h-full sm:h-[90dvh] sm:max-w-[920px] bg-white sm:rounded-3xl shadow-2xl border border-[#E6E2EC] flex flex-col overflow-hidden"
+            className="w-full h-full sm:h-[90dvh] sm:max-w-[920px] bg-white sm:rounded-3xl shadow-2xl border border-[#DFE5DA] flex flex-col overflow-hidden"
           >
             {/* FULL CARD VIEWER (Screenshots #3 & #4 style) */}
             {view === "viewer" && activeCard ? (
-              <div className="flex flex-col h-full bg-[#F8F7FA]">
+              <div className="flex flex-col h-full bg-[#F2F7EE]">
                 {/* Dark top bar with segmented progress bar */}
-                <div className="bg-[#565A61] text-white px-4 pt-3 pb-2.5 shrink-0">
+                <div className="bg-[#4F6B49] text-white px-4 pt-3 pb-2.5 shrink-0">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold shrink-0">
                       <Layers className="h-3.5 w-3.5" />
@@ -601,7 +601,7 @@ export function VisualFlashcardStudio({
                     aria-label="Previous card"
                     disabled={safeViewerIndex === 0}
                     onClick={() => setViewerIndex((prev) => Math.max(0, prev - 1))}
-                    className="hidden sm:flex sticky top-1/2 -translate-y-1/2 mr-3 h-10 w-10 rounded-full bg-white border border-[#E6E2EC] shadow-sm items-center justify-center text-[#141216] disabled:opacity-30 cursor-pointer shrink-0 hover:bg-[#FAF9FB]"
+                    className="hidden sm:flex sticky top-1/2 -translate-y-1/2 mr-3 h-10 w-10 rounded-full bg-white border border-[#DFE5DA] shadow-sm items-center justify-center text-[#1B251A] disabled:opacity-30 cursor-pointer shrink-0 hover:bg-[#F5F9F2]"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -632,21 +632,21 @@ export function VisualFlashcardStudio({
                         Math.min(filteredChapterCards.length - 1, prev + 1)
                       )
                     }
-                    className="hidden sm:flex sticky top-1/2 -translate-y-1/2 ml-3 h-10 w-10 rounded-full bg-white border border-[#E6E2EC] shadow-sm items-center justify-center text-[#141216] disabled:opacity-30 cursor-pointer shrink-0 hover:bg-[#FAF9FB]"
+                    className="hidden sm:flex sticky top-1/2 -translate-y-1/2 ml-3 h-10 w-10 rounded-full bg-white border border-[#DFE5DA] shadow-sm items-center justify-center text-[#1B251A] disabled:opacity-30 cursor-pointer shrink-0 hover:bg-[#F5F9F2]"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
                 </div>
 
                 {/* Bottom Action Bar matching Screenshot #3 */}
-                <div className="bg-white border-t border-[#EAE6F0] px-3 sm:px-5 py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 shrink-0 no-print">
+                <div className="bg-white border-t border-[#EEF3E9] px-3 sm:px-5 py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 shrink-0 no-print">
                   <button
                     type="button"
                     onClick={() => updateCardStatus(activeCard.id, "revise")}
                     className={`cursor-pointer rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border transition-colors ${
                       activeCard.status === "revise"
                         ? "bg-[#FEF2F2] border-[#DC2626] text-[#B91C1C]"
-                        : "bg-white border-[#E6E2EC] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        : "bg-white border-[#DFE5DA] text-[#B91C1C] hover:bg-[#FEF2F2]"
                     }`}
                   >
                     Need Revision
@@ -659,7 +659,7 @@ export function VisualFlashcardStudio({
                     className={`cursor-pointer rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border transition-colors ${
                       activeCard.status === "memorized"
                         ? "bg-[#ECFDF5] border-[#059669] text-[#047857]"
-                        : "bg-white border-[#E6E2EC] text-[#047857] hover:bg-[#ECFDF5]"
+                        : "bg-white border-[#DFE5DA] text-[#047857] hover:bg-[#ECFDF5]"
                     }`}
                   >
                     Memorize
@@ -672,8 +672,8 @@ export function VisualFlashcardStudio({
                     onClick={() => toggleBookmark(activeCard.id)}
                     className={`cursor-pointer h-9 w-9 rounded-full border inline-flex items-center justify-center transition-colors ${
                       activeCard.bookmarked
-                        ? "bg-[#EFF6FF] border-[#2563EB] text-[#2563EB]"
-                        : "bg-white border-[#E6E2EC] text-[#475569] hover:bg-[#F8FAFC]"
+                        ? "bg-[#E9F3E4] border-[#3F5A3C] text-[#3F5A3C]"
+                        : "bg-white border-[#DFE5DA] text-[#667263] hover:bg-[#F2F7EE]"
                     }`}
                   >
                     <Bookmark
@@ -686,7 +686,7 @@ export function VisualFlashcardStudio({
                     <button
                       type="button"
                       onClick={() => void handleSendToSm2(activeCard)}
-                      className="cursor-pointer rounded-full px-3 py-2 text-xs font-semibold border border-[#E6DCEB] bg-[#F2E5F6] text-[#4B2354] hover:bg-[#E7D0EE] inline-flex items-center gap-1"
+                      className="cursor-pointer rounded-full px-3 py-2 text-xs font-semibold border border-[#D9E5D3] bg-[#E9F3E4] text-[#4D6943] hover:bg-[#E2EFDC] inline-flex items-center gap-1"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {sm2SavedId === activeCard.id ? "Saved!" : "SM-2"}
@@ -698,7 +698,7 @@ export function VisualFlashcardStudio({
                     aria-label="Print flashcard"
                     title="Print / Save PDF"
                     onClick={() => window.print()}
-                    className="cursor-pointer h-9 w-9 rounded-full border border-[#E6E2EC] bg-white text-[#475569] hover:bg-[#F8FAFC] inline-flex items-center justify-center"
+                    className="cursor-pointer h-9 w-9 rounded-full border border-[#DFE5DA] bg-white text-[#667263] hover:bg-[#F2F7EE] inline-flex items-center justify-center"
                   >
                     <Printer className="h-4 w-4" />
                   </button>
@@ -708,7 +708,7 @@ export function VisualFlashcardStudio({
                     aria-label="Delete flashcard"
                     title="Delete card"
                     onClick={() => deleteCard(activeCard.id)}
-                    className="cursor-pointer h-9 w-9 rounded-full border border-[#E6E2EC] bg-white text-[#6B6671] hover:text-[#B91C1C] hover:bg-[#FEF2F2] inline-flex items-center justify-center"
+                    className="cursor-pointer h-9 w-9 rounded-full border border-[#DFE5DA] bg-white text-[#667263] hover:text-[#B91C1C] hover:bg-[#FEF2F2] inline-flex items-center justify-center"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -717,19 +717,19 @@ export function VisualFlashcardStudio({
             ) : (
               /* STANDARD HEADER FOR DECKS / CHAPTER / CREATE */
               <>
-                <header className="px-4 py-3 border-b border-[#EFEBF4] flex items-center justify-between gap-2 shrink-0 bg-white">
+                <header className="px-4 py-3 border-b border-[#EEF3E9] flex items-center justify-between gap-2 shrink-0 bg-white">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       type="button"
                       aria-label="Back"
                       onClick={handleBack}
-                      className="h-9 w-9 rounded-full border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] flex items-center justify-center text-[#141216] cursor-pointer shrink-0"
+                      className="h-9 w-9 rounded-full border border-[#DFE5DA] bg-white hover:bg-[#F5F9F2] flex items-center justify-center text-[#1B251A] cursor-pointer shrink-0"
                     >
                       <ArrowLeft className="h-4 w-4" />
                     </button>
 
                     <div className="min-w-0">
-                      <h2 className="font-display font-bold text-[15px] text-[#141216] truncate">
+                      <h2 className="font-display font-bold text-[15px] text-[#1B251A] truncate">
                         {view === "decks"
                           ? "Revision Flash Cards"
                           : view === "create"
@@ -737,12 +737,12 @@ export function VisualFlashcardStudio({
                             : selectedChapter || "Chapter"}
                       </h2>
                       {view === "chapter" ? (
-                        <p className="text-xs text-[#6B6671]">
+                        <p className="text-xs text-[#667263]">
                           {new Set(chapterCards.map((c) => c.topicGroup)).size} Topics •{" "}
                           {chapterCards.length} Flash Cards available
                         </p>
                       ) : view === "create" ? (
-                        <p className="text-xs text-[#6B6671]">
+                        <p className="text-xs text-[#667263]">
                           Upload handwritten pages → get visual revision cards
                         </p>
                       ) : null}
@@ -755,7 +755,7 @@ export function VisualFlashcardStudio({
                         <button
                           type="button"
                           onClick={() => setView("create")}
-                          className="cursor-pointer rounded-full bg-[#4B2354] hover:bg-[#5C2D67] text-white px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+                          className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           <span className="hidden sm:inline">Make from Notes</span>
@@ -768,8 +768,8 @@ export function VisualFlashcardStudio({
                           onClick={() => setSearchOpen((prev) => !prev)}
                           className={`h-9 w-9 rounded-full border flex items-center justify-center cursor-pointer ${
                             searchOpen
-                              ? "border-[#4B2354] bg-[#F2E5F6] text-[#4B2354]"
-                              : "border-[#E6E2EC] bg-white text-[#141216] hover:bg-[#FAF9FB]"
+                              ? "border-[#4D6943] bg-[#E9F3E4] text-[#4D6943]"
+                              : "border-[#DFE5DA] bg-white text-[#1B251A] hover:bg-[#F5F9F2]"
                           }`}
                         >
                           <Search className="h-4 w-4" />
@@ -781,7 +781,7 @@ export function VisualFlashcardStudio({
                       type="button"
                       aria-label="Close studio"
                       onClick={onClose}
-                      className="h-9 w-9 rounded-full border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] flex items-center justify-center text-[#6B6671] cursor-pointer"
+                      className="h-9 w-9 rounded-full border border-[#DFE5DA] bg-white hover:bg-[#F5F9F2] flex items-center justify-center text-[#667263] cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -789,7 +789,7 @@ export function VisualFlashcardStudio({
                 </header>
 
                 {searchOpen && view !== "create" ? (
-                  <div className="px-4 py-2 border-b border-[#EFEBF4] bg-[#FAF9FB]">
+                  <div className="px-4 py-2 border-b border-[#EEF3E9] bg-[#F5F9F2]">
                     <input
                       type="text"
                       value={searchQuery}
@@ -804,7 +804,7 @@ export function VisualFlashcardStudio({
                 {view === "decks" ? (
                   <div className="flex-1 flex flex-col min-h-0">
                     {/* Subject Tabs */}
-                    <div className="flex items-center border-b border-[#EFEBF4] px-2 bg-white shrink-0">
+                    <div className="flex items-center border-b border-[#EEF3E9] px-2 bg-white shrink-0">
                       {(["All", "Phy", "Chem", "Math", "Other"] as const).map((tab) => {
                         const active = subjectTab === tab;
                         return (
@@ -813,12 +813,12 @@ export function VisualFlashcardStudio({
                             type="button"
                             onClick={() => setSubjectTab(tab)}
                             className={`flex-1 py-2.5 text-sm font-semibold relative cursor-pointer transition-colors ${
-                              active ? "text-[#2563EB]" : "text-[#475569] hover:text-[#141216]"
+                              active ? "text-[#4D6943]" : "text-[#667263] hover:text-[#1B251A]"
                             }`}
                           >
                             {tab}
                             {active ? (
-                              <span className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#2563EB]" />
+                              <span className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#4D6943]" />
                             ) : null}
                           </button>
                         );
@@ -829,19 +829,19 @@ export function VisualFlashcardStudio({
                     <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-white">
                       {decks.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center text-center py-12 px-4">
-                          <div className="h-14 w-14 rounded-2xl bg-[#F2E5F6] text-[#4B2354] flex items-center justify-center mb-3">
+                          <div className="h-14 w-14 rounded-2xl bg-[#E9F3E4] text-[#4D6943] flex items-center justify-center mb-3">
                             <Sparkles className="h-7 w-7" />
                           </div>
-                          <h3 className="font-display font-bold text-base text-[#141216]">
+                          <h3 className="font-display font-bold text-base text-[#1B251A]">
                             No flashcards here yet
                           </h3>
-                          <p className="text-xs text-[#6B6671] max-w-sm mt-1 mb-4">
+                          <p className="text-xs text-[#667263] max-w-sm mt-1 mb-4">
                             Upload photos of your handwritten notes and we&apos;ll turn them into clean, pastel-styled revision flashcards.
                           </p>
                           <button
                             type="button"
                             onClick={() => setView("create")}
-                            className="brutal-btn cursor-pointer bg-[#4B2354] text-white border-[#4B2354] px-5 py-2 text-xs inline-flex items-center gap-1.5"
+                            className="brutal-btn cursor-pointer bg-[#4D6943] text-white border-[#4D6943] px-5 py-2 text-xs inline-flex items-center gap-1.5"
                           >
                             <Plus className="h-4 w-4" />
                             Make from Handwritten Notes
@@ -858,7 +858,7 @@ export function VisualFlashcardStudio({
                                   className={`absolute -top-1.5 left-6 z-10 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase ${
                                     deck.isSample
                                       ? "bg-[#DCFCE7] text-[#15803D]"
-                                      : "bg-[#F2E5F6] text-[#4B2354]"
+                                      : "bg-[#E9F3E4] text-[#4D6943]"
                                   }`}
                                 >
                                   {deck.isSample ? "SAMPLE" : "MADE"}
@@ -875,10 +875,10 @@ export function VisualFlashcardStudio({
                                 >
                                   <div className="relative p-3.5 h-[146px] flex flex-col justify-between overflow-hidden">
                                     <div>
-                                      <h3 className="font-display font-bold text-[15px] text-[#141216] leading-snug line-clamp-2">
+                                      <h3 className="font-display font-bold text-[15px] text-[#1B251A] leading-snug line-clamp-2">
                                         {deck.chapter}
                                       </h3>
-                                      <p className="text-xs text-[#6B6671] mt-1">
+                                      <p className="text-xs text-[#667263] mt-1">
                                         {deck.topicCount}{" "}
                                         {deck.topicCount === 1 ? "Topic" : "Topics"}
                                       </p>
@@ -898,7 +898,7 @@ export function VisualFlashcardStudio({
                                             : "★"}
                                     </div>
 
-                                    <div className="relative z-10 flex items-center gap-1 text-xs font-semibold text-[#334155]">
+                                    <div className="relative z-10 flex items-center gap-1 text-xs font-semibold text-[#667263]">
                                       <Layers className="h-3.5 w-3.5" />
                                       <span>{deck.cards.length}</span>
                                     </div>
@@ -912,15 +912,15 @@ export function VisualFlashcardStudio({
                           <button
                             type="button"
                             onClick={() => setView("create")}
-                            className="h-[160px] rounded-2xl border-2 border-dashed border-[#D8D1E2] bg-[#FAF9FB] hover:bg-[#F2E5F6]/40 hover:border-[#4B2354]/40 transition-colors flex flex-col items-center justify-center gap-1.5 text-[#4B2354] cursor-pointer p-3"
+                            className="h-[160px] rounded-2xl border-2 border-dashed border-[#D5DED2] bg-[#F5F9F2] hover:bg-[#E9F3E4]/40 hover:border-[#4D6943]/40 transition-colors flex flex-col items-center justify-center gap-1.5 text-[#4D6943] cursor-pointer p-3"
                           >
-                            <div className="h-9 w-9 rounded-full bg-[#F2E5F6] flex items-center justify-center">
+                            <div className="h-9 w-9 rounded-full bg-[#E9F3E4] flex items-center justify-center">
                               <Plus className="h-5 w-5" />
                             </div>
                             <span className="text-xs font-bold text-center">
                               Make from Notes
                             </span>
-                            <span className="text-[10px] text-[#6B6671] text-center">
+                            <span className="text-[10px] text-[#667263] text-center">
                               Photo · PDF · Text
                             </span>
                           </button>
@@ -934,7 +934,7 @@ export function VisualFlashcardStudio({
                 {view === "chapter" ? (
                   <div className="flex-1 overflow-y-auto bg-white">
                     {/* 4 Filter Stat Pills */}
-                    <div className="px-4 py-3.5 grid grid-cols-4 gap-2 sm:gap-3 border-b border-[#EFEBF4]">
+                    <div className="px-4 py-3.5 grid grid-cols-4 gap-2 sm:gap-3 border-b border-[#EEF3E9]">
                       {(
                         [
                           {
@@ -942,7 +942,7 @@ export function VisualFlashcardStudio({
                             label: "All Cards",
                             count: chapterCounts.all,
                             icon: List,
-                            color: "text-[#7C3AED]",
+                            color: "text-[#4D6943]",
                           },
                           {
                             id: "revise" as const,
@@ -956,7 +956,7 @@ export function VisualFlashcardStudio({
                             label: "Bookmarks",
                             count: chapterCounts.bookmarks,
                             icon: Bookmark,
-                            color: "text-[#2563EB]",
+                            color: "text-[#3F5A3C]",
                           },
                           {
                             id: "unseen" as const,
@@ -976,15 +976,15 @@ export function VisualFlashcardStudio({
                             onClick={() => setFilterTab(item.id)}
                             className={`cursor-pointer rounded-2xl border p-2.5 sm:p-3 flex flex-col items-center justify-center text-center transition-all ${
                               active
-                                ? "border-[#4B2354] bg-[#FBF7FC] shadow-sm"
-                                : "border-[#EFEBF4] bg-white hover:bg-[#FAF9FB]"
+                                ? "border-[#4D6943] bg-[#F2F7EE] shadow-sm"
+                                : "border-[#EEF3E9] bg-white hover:bg-[#F5F9F2]"
                             }`}
                           >
                             <Icon className={`h-5 w-5 mb-1 ${item.color}`} />
-                            <span className="text-[11px] sm:text-xs font-semibold text-[#141216] leading-tight">
+                            <span className="text-[11px] sm:text-xs font-semibold text-[#1B251A] leading-tight">
                               {item.label}
                             </span>
-                            <span className="text-[10px] sm:text-[11px] text-[#6B6671] mt-0.5">
+                            <span className="text-[10px] sm:text-[11px] text-[#667263] mt-0.5">
                               {item.count} {item.count === 1 ? "Card" : "Cards"}
                             </span>
                           </button>
@@ -994,12 +994,12 @@ export function VisualFlashcardStudio({
 
                     {/* All Topics Preview Grid */}
                     <div className="p-4 sm:p-5">
-                      <h3 className="font-display font-bold text-sm text-[#141216] mb-3">
+                      <h3 className="font-display font-bold text-sm text-[#1B251A] mb-3">
                         All Topics
                       </h3>
 
                       {filteredChapterCards.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[#DCD6E6] bg-[#FAF9FB] p-8 text-center text-xs text-[#6B6671]">
+                        <div className="rounded-2xl border border-dashed border-[#DAE2D7] bg-[#F5F9F2] p-8 text-center text-xs text-[#667263]">
                           No flashcards match the current filter.
                         </div>
                       ) : (
@@ -1015,14 +1015,14 @@ export function VisualFlashcardStudio({
                               }}
                             >
                               <div className="p-2 flex flex-col">
-                                <div className="rounded-xl border border-[#F0ECF5] overflow-hidden bg-white">
+                                <div className="rounded-xl border border-[#EEF3E9] overflow-hidden bg-white">
                                   <VisualFlashcardCanvas card={card} compact />
                                 </div>
                                 <div className="pt-2 px-1 pb-1">
-                                  <p className="font-display font-bold text-[13px] text-[#141216] leading-snug line-clamp-2">
+                                  <p className="font-display font-bold text-[13px] text-[#1B251A] leading-snug line-clamp-2">
                                     {card.topicGroup}
                                   </p>
-                                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#6B6671]">
+                                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#667263]">
                                     <span className="inline-flex items-center gap-1">
                                       <Layers className="h-3 w-3" />
                                       {card.sections.length} pts
@@ -1052,22 +1052,22 @@ export function VisualFlashcardStudio({
                   <form
                     onSubmit={(e) => void handleGenerate(e)}
                     onPaste={(e) => void handlePaste(e)}
-                    className="flex-1 overflow-y-auto bg-[#FAF9FB] flex flex-col"
+                    className="flex-1 overflow-y-auto bg-[#F5F9F2] flex flex-col"
                   >
                     {/* Top underline tabs: Upload a file | Paste text */}
-                    <div className="flex items-center gap-6 px-5 border-b border-[#E6E2EC] bg-white shrink-0">
+                    <div className="flex items-center gap-6 px-5 border-b border-[#DFE5DA] bg-white shrink-0">
                       <button
                         type="button"
                         onClick={() => setInputMode("file")}
                         className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
                           inputMode === "file"
-                            ? "text-[#4B2354]"
-                            : "text-[#6B6671] hover:text-[#141216]"
+                            ? "text-[#4D6943]"
+                            : "text-[#667263] hover:text-[#1B251A]"
                         }`}
                       >
                         Upload a file
                         {inputMode === "file" ? (
-                          <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4B2354]" />
+                          <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
                         ) : null}
                       </button>
                       <button
@@ -1075,13 +1075,13 @@ export function VisualFlashcardStudio({
                         onClick={() => setInputMode("text")}
                         className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
                           inputMode === "text"
-                            ? "text-[#4B2354]"
-                            : "text-[#6B6671] hover:text-[#141216]"
+                            ? "text-[#4D6943]"
+                            : "text-[#667263] hover:text-[#1B251A]"
                         }`}
                       >
                         Paste text
                         {inputMode === "text" ? (
-                          <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4B2354]" />
+                          <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
                         ) : null}
                       </button>
                     </div>
@@ -1120,33 +1120,33 @@ export function VisualFlashcardStudio({
                             }}
                             className={`rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-colors ${
                               isDragging
-                                ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                                : "border-[#D5CEE0] bg-white hover:border-[#9B6EA8]"
+                                ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                                : "border-[#D3DCD1] bg-white hover:border-[#7E9775]"
                             }`}
                           >
                             <Upload
-                              className="h-6 w-6 mx-auto text-[#4B2354] mb-3"
+                              className="h-6 w-6 mx-auto text-[#4D6943] mb-3"
                               strokeWidth={1.8}
                             />
-                            <p className="text-sm font-semibold text-[#141216]">
+                            <p className="text-sm font-semibold text-[#1B251A]">
                               Drop files here or{" "}
                               <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isGenerating}
-                                className="underline underline-offset-2 text-[#4B2354] hover:text-[#5C2D67] cursor-pointer"
+                                className="underline underline-offset-2 text-[#4D6943] hover:text-[#405A37] cursor-pointer"
                               >
                                 browse
                               </button>
                             </p>
-                            <p className="text-xs text-[#6B6671] mt-1.5">
+                            <p className="text-xs text-[#667263] mt-1.5">
                               PDF, photos of handwritten notes, .txt or .md · up to 15MB
                             </p>
                             <button
                               type="button"
                               onClick={() => cameraInputRef.current?.click()}
                               disabled={isGenerating}
-                              className="mt-3 rounded-full border border-[#E6E2EC] bg-[#FAF9FB] hover:bg-[#F2E5F6] text-[#4B2354] px-3.5 py-1 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              className="mt-3 rounded-full border border-[#DFE5DA] bg-[#F5F9F2] hover:bg-[#E9F3E4] text-[#4D6943] px-3.5 py-1 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                             >
                               <Camera className="h-3.5 w-3.5" />
                               Take photo
@@ -1158,7 +1158,7 @@ export function VisualFlashcardStudio({
                               {previews.map((p, idx) => (
                                 <div
                                   key={p.id}
-                                  className="relative shrink-0 w-20 h-24 rounded-xl border border-[#E6E2EC] overflow-hidden bg-white"
+                                  className="relative shrink-0 w-20 h-24 rounded-xl border border-[#DFE5DA] overflow-hidden bg-white"
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
                                   <img
@@ -1175,11 +1175,11 @@ export function VisualFlashcardStudio({
                                         prev.filter((item) => item.id !== p.id)
                                       );
                                     }}
-                                    className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#141216]/80 text-white flex items-center justify-center cursor-pointer"
+                                    className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#1B251A]/80 text-white flex items-center justify-center cursor-pointer"
                                   >
                                     <X className="h-3 w-3" />
                                   </button>
-                                  <span className="absolute bottom-1 left-1 rounded bg-[#141216]/80 text-white font-mono text-[9px] px-1">
+                                  <span className="absolute bottom-1 left-1 rounded bg-[#1B251A]/80 text-white font-mono text-[9px] px-1">
                                     p{idx + 1}
                                   </span>
                                 </div>
@@ -1190,10 +1190,10 @@ export function VisualFlashcardStudio({
                       ) : (
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#141216]">
+                            <span className="text-xs font-semibold text-[#1B251A]">
                               Paste your notes
                             </span>
-                            <span className="font-mono text-[10px] text-[#6B6671]">
+                            <span className="font-mono text-[10px] text-[#667263]">
                               {noteText.length} chars
                             </span>
                           </div>
@@ -1211,13 +1211,13 @@ export function VisualFlashcardStudio({
                       {/* Subject & Title (optional) 2-column row */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                          <label className="block text-xs font-semibold text-[#141216] mb-1.5">
+                          <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
                             Subject
                           </label>
                           <select
                             value={noteSubject}
                             onChange={(e) => setNoteSubject(e.target.value)}
-                            className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#141216]"
+                            className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#1B251A]"
                           >
                             <option value="Auto">Work it out from my notes</option>
                             <option value="Phy">Physics (Phy)</option>
@@ -1230,9 +1230,9 @@ export function VisualFlashcardStudio({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#141216] mb-1.5">
+                          <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
                             Title{" "}
-                            <span className="font-normal text-[#6B6671]">
+                            <span className="font-normal text-[#667263]">
                               (optional)
                             </span>
                           </label>
@@ -1241,14 +1241,14 @@ export function VisualFlashcardStudio({
                             value={noteChapter}
                             onChange={(e) => setNoteChapter(e.target.value)}
                             placeholder="e.g. Lecture 12: Electrostatics"
-                            className="brutal-input w-full px-3 py-2.5 text-sm text-[#141216]"
+                            className="brutal-input w-full px-3 py-2.5 text-sm text-[#1B251A]"
                           />
                         </div>
                       </div>
 
                       {/* Radio option cards */}
                       <div className="space-y-2.5">
-                        <span className="block text-xs font-semibold text-[#141216]">
+                        <span className="block text-xs font-semibold text-[#1B251A]">
                           After the notes are read
                         </span>
 
@@ -1258,27 +1258,27 @@ export function VisualFlashcardStudio({
                             onClick={() => setAfterMode("customize")}
                             className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                               afterMode === "customize"
-                                ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                                : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB]"
+                                ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                                : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
                             }`}
                           >
                             <div className="flex items-start gap-3">
                               <span
                                 className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                                   afterMode === "customize"
-                                    ? "border-[#4B2354]"
-                                    : "border-[#B5AFC0]"
+                                    ? "border-[#4D6943]"
+                                    : "border-[#ACB4B2]"
                                 }`}
                               >
                                 {afterMode === "customize" ? (
-                                  <span className="h-2 w-2 rounded-full bg-[#4B2354]" />
+                                  <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
                                 ) : null}
                               </span>
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-[#141216]">
+                                <p className="text-sm font-semibold text-[#1B251A]">
                                   Choose how many flashcards to make
                                 </p>
-                                <p className="text-xs text-[#6B6671] mt-0.5">
+                                <p className="text-xs text-[#667263] mt-0.5">
                                   Pick an exact card count before generating your handwritten deck.
                                 </p>
 
@@ -1306,8 +1306,8 @@ export function VisualFlashcardStudio({
                                         }}
                                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
                                           cardCount === opt.id
-                                            ? "bg-[#4B2354] text-white border-[#4B2354]"
-                                            : "bg-white text-[#141216] border-[#E6E2EC] hover:border-[#4B2354]/40"
+                                            ? "bg-[#4D6943] text-white border-[#4D6943]"
+                                            : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
                                         }`}
                                       >
                                         {opt.label}
@@ -1324,27 +1324,27 @@ export function VisualFlashcardStudio({
                             onClick={() => setAfterMode("auto")}
                             className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                               afterMode === "auto"
-                                ? "border-[#4B2354] bg-[#F2E5F6]/50"
-                                : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB]"
+                                ? "border-[#4D6943] bg-[#E9F3E4]/50"
+                                : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
                             }`}
                           >
                             <div className="flex items-start gap-3">
                               <span
                                 className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                                   afterMode === "auto"
-                                    ? "border-[#4B2354]"
-                                    : "border-[#B5AFC0]"
+                                    ? "border-[#4D6943]"
+                                    : "border-[#ACB4B2]"
                                 }`}
                               >
                                 {afterMode === "auto" ? (
-                                  <span className="h-2 w-2 rounded-full bg-[#4B2354]" />
+                                  <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
                                 ) : null}
                               </span>
                               <div>
-                                <p className="text-sm font-semibold text-[#141216]">
+                                <p className="text-sm font-semibold text-[#1B251A]">
                                   Make the flashcards straight away
                                 </p>
-                                <p className="text-xs text-[#6B6671] mt-0.5">
+                                <p className="text-xs text-[#667263] mt-0.5">
                                   Auto-detect the best number of pastel visual cards from your notes.
                                 </p>
                               </div>
@@ -1360,7 +1360,7 @@ export function VisualFlashcardStudio({
                       ) : null}
 
                       {generateStatus ? (
-                        <div className="rounded-xl border border-[#DEC6E6] bg-[#F2E5F6] px-3 py-2 text-xs font-semibold text-[#4B2354] flex items-center gap-2">
+                        <div className="rounded-xl border border-[#D3E0CE] bg-[#E9F3E4] px-3 py-2 text-xs font-semibold text-[#4D6943] flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           {generateStatus}
                         </div>
@@ -1368,13 +1368,13 @@ export function VisualFlashcardStudio({
                     </div>
 
                     {/* Bottom Right Pill CTA (no Public toggle) */}
-                    <div className="px-5 py-3.5 border-t border-[#E6E2EC] bg-white flex items-center justify-end gap-2 shrink-0">
+                    <div className="px-5 py-3.5 border-t border-[#DFE5DA] bg-white flex items-center justify-end gap-2 shrink-0">
                       <button
                         type="submit"
                         disabled={
                           isGenerating || (previews.length === 0 && !noteText.trim())
                         }
-                        className="cursor-pointer rounded-full bg-[#4B2354] hover:bg-[#5C2D67] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-45"
+                        className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-45"
                       >
                         {isGenerating ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

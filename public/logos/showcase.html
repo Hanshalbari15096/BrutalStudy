@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrutalStudy — 10 Minimal AI Logo Concepts</title>
+  <style>
+    :root {
+      --canvas: #EBF2E5;
+      --card: #F5F9F1;
+      --ink: #1B251A;
+      --muted: #667263;
+      --brand: #4D6943;
+      --line: #DFE5DA;
+    }
+    body.mode-white {
+      --canvas: #FFFFFF;
+      --card: #F7F8F6;
+    }
+    body.mode-dark {
+      --canvas: #141B13;
+      --card: #1E291B;
+      --ink: #EBF2E5;
+      --muted: #98A695;
+      --line: #2F3E2C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      padding: 40px 28px 64px;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 32px;
+    }
+    h1 { font-size: 28px; letter-spacing: -0.025em; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .controls { display: flex; gap: 8px; }
+    .controls button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .controls button.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .stage {
+      height: 136px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      border: 1px dashed var(--line);
+      background: var(--canvas);
+    }
+    body.mode-dark .stage svg {
+      filter: brightness(0) invert(0.92) sepia(0.06) hue-rotate(50deg);
+    }
+    body.mode-dark .lockup svg,
+    body.mode-dark .sizes svg {
+      filter: brightness(0) invert(0.92) sepia(0.06) hue-rotate(50deg);
+    }
+    .stage svg { width: 78px; height: 78px; }
+    .lockup {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .lockup svg { width: 24px; height: 24px; }
+    .meta h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .meta p { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .ref {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--brand);
+      background: rgba(77,105,67,0.11);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    body.mode-dark .ref { color: #b7cca9; background: rgba(126,151,117,0.18); }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .sizes { display: flex; align-items: center; gap: 10px; }
+    .sizes .s32 { width: 32px; height: 32px; }
+    .sizes .s20 { width: 20px; height: 20px; }
+    .sizes .s14 { width: 14px; height: 14px; }
+    .copy {
+      border: 1px solid var(--line);
+      background: var(--canvas);
+      color: var(--ink);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy:hover { border-color: var(--brand); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>BrutalStudy — Logo Exploration</h1>
+        <p class="sub">10 minimal geometric marks built in your app’s sage &amp; forest palette (<code>#1B251A</code> · <code>#4D6943</code> · <code>#EBF2E5</code>)</p>
+      </div>
+      <div class="controls">
+        <button class="active" onclick="setMode('sage', this)">Sage Canvas</button>
+        <button onclick="setMode('white', this)">Pure White</button>
+        <button onclick="setMode('dark', this)">Dark Mono</button>
+      </div>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    const LOGOS = [
+      {
+        id: '01-spark-nib',
+        ref: 'Gemini-inspired',
+        name: '01 · Spark Nib',
+        desc: '4-point star carved cleanly into a fountain pen nib slit—instant AI + writing signal.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M32 4C33.5 19.5 44.5 30.5 60 32C44.5 33.5 33.5 44.5 32 60C30.5 44.5 19.5 33.5 4 32C19.5 30.5 30.5 19.5 32 4Z" fill="#1B251A"/><rect x="30.8" y="4" width="2.4" height="23" rx="1.2" fill="#EBF2E5"/><circle cx="32" cy="30" r="3.4" fill="#EBF2E5"/></svg>`
+      },
+      {
+        id: '02-page-burst',
+        ref: 'Claude-inspired',
+        name: '02 · Page Burst',
+        desc: 'Asymmetric radial strokes reading simultaneously as an insight burst and fanned book pages.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><g stroke="#4D6943" stroke-width="5.2" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="56"/><line x1="8" y1="32" x2="56" y2="32"/><line x1="15.03" y1="15.03" x2="48.97" y2="48.97"/><line x1="48.97" y1="15.03" x2="15.03" y2="48.97"/><line x1="22.8" y1="9.8" x2="41.2" y2="54.2"/><line x1="9.8" y1="41.2" x2="54.2" y2="22.8"/></g><circle cx="32" cy="32" r="5" fill="#1B251A"/></svg>`
+      },
+      {
+        id: '03-slash-orb',
+        ref: 'Grok-inspired',
+        name: '03 · Slash Orb',
+        desc: 'Bold sphere cut cleanly by one diagonal clarity slash—cuts straight through fluff.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M12.2 45.6A24 24 0 0 1 45.6 12.2L12.2 45.6Z" fill="#1B251A"/><path d="M51.8 18.4A24 24 0 0 1 18.4 51.8L51.8 18.4Z" fill="#1B251A"/><circle cx="52.5" cy="11.5" r="4.2" fill="#4D6943"/></svg>`
+      },
+      {
+        id: '04-book-prism',
+        ref: 'Qwen-inspired',
+        name: '04 · Open Book Prism',
+        desc: 'Two folded geometric planes forming an open book topped by a crisp diamond mind-spark.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M10 17L30 27V51L10 41V17Z" fill="#1B251A"/><path d="M54 17L34 27V51L54 41V17Z" fill="#4D6943"/><path d="M32 9L42 14.5L32 20L22 14.5L32 9Z" fill="#1B251A"/></svg>`
+      },
+      {
+        id: '05-monolith-spark',
+        ref: 'Kimi-inspired',
+        name: '05 · Monolith Spark',
+        desc: 'Heavy minimal rounded-B silhouette paired with a single floating dot for instant recall.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M12 18C12 14.686 14.686 12 18 12H36C41.523 12 46 16.477 46 22C46 26.5 43 30.3 38.8 31.5C43.9 32.7 48 37.2 48 42.5C48 48.851 42.851 54 36.5 54H18C14.686 54 12 51.314 12 48V18Z" fill="#1B251A"/><circle cx="51" cy="12" r="6" fill="#4D6943"/></svg>`
+      },
+      {
+        id: '06-flashcard-stack',
+        ref: 'Product-native',
+        name: '06 · Flashcard Stack',
+        desc: 'Two tilted study cards collapsed into one unmistakable silhouette with a punch-hole anchor.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect x="20" y="9" width="32" height="38" rx="8" fill="#7E9775" transform="rotate(9 36 28)"/><rect x="12" y="16" width="32" height="38" rx="8" fill="#1B251A" transform="rotate(-6 28 35)"/><circle cx="27" cy="31" r="4.5" fill="#EBF2E5"/></svg>`
+      },
+      {
+        id: '07-focus-brackets',
+        ref: 'Minimal AI lab',
+        name: '07 · Focus Brackets',
+        desc: 'Opposing sharp chevrons locking inward onto a diamond core—built for Pomodoro focus & code.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M25 13L8 32L25 51" stroke="#1B251A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M39 13L56 32L39 51" stroke="#4D6943" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="32,24 39,32 32,40 25,32" fill="#1B251A"/></svg>`
+      },
+      {
+        id: '08-botanical-nib',
+        ref: 'Brand-native',
+        name: '08 · Botanical Quill',
+        desc: 'Single calm leaf silhouette split cleanly like a pen nib—matches the organic sage UI.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M51 11C31 11 13 24 13 48V53H18C42 53 53 35 53 13V11H51Z" fill="#4D6943"/><path d="M13 51L39 25" stroke="#EBF2E5" stroke-width="4" stroke-linecap="round"/><circle cx="40.5" cy="23.5" r="3" fill="#EBF2E5"/></svg>`
+      },
+      {
+        id: '09-folded-hex',
+        ref: 'Geometric cube',
+        name: '09 · Folded Hex',
+        desc: 'Isometric hexagon split sharply like an open hardcover notebook standing upright.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><polygon points="32,6 54,19 54,45 32,58 10,45 10,19" fill="#1B251A"/><path d="M32 32L54 19M32 32L10 19M32 32V58" stroke="#EBF2E5" stroke-width="4.2" stroke-linejoin="round"/><polygon points="32,12 47,21 32,29.5 17,21" fill="#4D6943"/></svg>`
+      },
+      {
+        id: '10-brutal-monogram',
+        ref: 'Brutalist B',
+        name: '10 · Brutal Monogram',
+        desc: 'Clean three-piece stencil B that stays bold and razor-sharp down to 14px favicons.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect x="13" y="10" width="11" height="44" rx="2.5" fill="#1B251A"/><path d="M29 10H38C45.18 10 51 15.82 51 23C51 26.8 49.4 30.1 46.8 32.3C49.9 34.4 52 38 52 42C52 48.627 46.627 54 40 54H29V10Z" fill="#4D6943"/><rect x="29" y="29" width="14" height="5.5" fill="#EBF2E5"/></svg>`
+      }
+    ];
+
+    const grid = document.getElementById('grid');
+    grid.innerHTML = LOGOS.map((l, i) => `
+      <div class="card">
+        <div class="stage">${l.svg}</div>
+        <div class="lockup">${l.svg}<span>BrutalStudy</span></div>
+        <div class="meta">
+          <span class="ref">${l.ref}</span>
+          <h2>${l.name}</h2>
+          <p>${l.desc}</p>
+        </div>
+        <div class="row">
+          <div class="sizes" title="32px / 20px / 14px scale test">
+            <span class="s32">${l.svg}</span>
+            <span class="s20">${l.svg}</span>
+            <span class="s14">${l.svg}</span>
+          </div>
+          <button class="copy" onclick="copySvg(${i}, this)">Copy SVG</button>
+        </div>
+      </div>
+    `).join('');
+
+    function setMode(mode, btn) {
+      document.body.className = mode === 'sage' ? '' : 'mode-' + mode;
+      document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function copySvg(i, btn) {
+      await navigator.clipboard.writeText(LOGOS[i].svg);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = old, 1200);
+    }
+  </script>
+</body>
+</html>

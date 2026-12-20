@@ -11,13 +11,13 @@ interface MarkdownContentProps {
 
 export function MarkdownContent({ content }: MarkdownContentProps) {
   return (
-    <div className="brutal-markdown text-sm text-[#141216] leading-relaxed space-y-2.5 break-words">
+    <div className="brutal-markdown text-sm text-[#1B251A] leading-relaxed space-y-2.5 break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}
         components={{
           h1: ({ children }) => (
-            <h1 className="font-display text-lg font-bold tracking-tight border-b border-[#E6E2EC] pb-1.5 mt-4 first:mt-0">
+            <h1 className="font-display text-lg font-bold tracking-tight border-b border-[#DFE5DA] pb-1.5 mt-4 first:mt-0">
               {children}
             </h1>
           ),
@@ -40,7 +40,7 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
           ),
           li: ({ children }) => <li className="pl-0.5">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-[#4B2354] bg-[#F6F4F8] rounded-r-lg px-3.5 py-2 text-[#48454D]">
+            <blockquote className="border-l-2 border-[#4D6943] bg-[#F2F7EE] rounded-r-lg px-3.5 py-2 text-[#2F3D2B]">
               {children}
             </blockquote>
           ),
@@ -49,7 +49,7 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
             if (!isBlock) {
               return (
                 <code
-                  className="bg-[#F2E5F6]/70 text-[#4B2354] border border-[#E6D6EC] rounded px-1.5 py-0.5 font-mono text-xs font-medium"
+                  className="bg-[#E9F3E4]/70 text-[#4D6943] border border-[#D7E3D1] rounded px-1.5 py-0.5 font-mono text-xs font-medium"
                   {...props}
                 >
                   {children}
@@ -63,29 +63,29 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
             );
           },
           pre: ({ children }) => (
-            <pre className="bg-[#141216] text-[#FAF9FB] border border-[#2A2630] rounded-xl p-3.5 overflow-x-auto font-mono text-xs">
+            <pre className="bg-[#1B251A] text-[#F5F9F2] border border-[#2F3D2B] rounded-xl p-3.5 overflow-x-auto font-mono text-xs">
               {children}
             </pre>
           ),
           table: ({ children }) => (
-            <div className="overflow-x-auto my-2 rounded-lg border border-[#E6E2EC]">
+            <div className="overflow-x-auto my-2 rounded-lg border border-[#DFE5DA]">
               <table className="w-full border-collapse bg-white text-xs">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-[#F3F1F5] text-[#141216] font-semibold">
+            <thead className="bg-[#EEF3E9] text-[#1B251A] font-semibold">
               {children}
             </thead>
           ),
           th: ({ children }) => (
-            <th className="border-b border-[#E6E2EC] px-3 py-2 text-left font-semibold">
+            <th className="border-b border-[#DFE5DA] px-3 py-2 text-left font-semibold">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-[#E6E2EC] px-3 py-2 align-top">
+            <td className="border-b border-[#DFE5DA] px-3 py-2 align-top">
               {children}
             </td>
           ),
@@ -94,12 +94,12 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="text-[#4B2354] underline decoration-[#9B6EA8] decoration-1 underline-offset-2 font-medium hover:bg-[#F2E5F6]"
+              className="text-[#4D6943] underline decoration-[#7E9775] decoration-1 underline-offset-2 font-medium hover:bg-[#E9F3E4]"
             >
               {children}
             </a>
           ),
-          hr: () => <hr className="border-t border-[#E6E2EC] my-3" />,
+          hr: () => <hr className="border-t border-[#DFE5DA] my-3" />,
         }}
       >
         {content}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 10 Brutal B: Ultra-clean geometric stencil monogram built from 3 crisp shapes -->
+  <rect x="13" y="10" width="11" height="44" rx="2.5" fill="#1B251A"/>
+  <path d="M29 10H38C45.18 10 51 15.82 51 23C51 26.8 49.4 30.1 46.8 32.3C49.9 34.4 52 38 52 42C52 48.627 46.627 54 40 54H29V10Z" fill="#4D6943"/>
+  <rect x="29" y="29" width="14" height="5.5" fill="#EBF2E5"/>
+</svg>

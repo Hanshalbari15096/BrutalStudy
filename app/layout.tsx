@@ -18,10 +18,43 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
+const siteDescription =
+  "Focused AI study workspace powered by Next.js 15, Vercel AI SDK, and OmniRoute.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "BrutalStudy — AI Study Workspace",
-  description:
-    "Focused AI study workspace powered by Next.js 15, Vercel AI SDK, and OmniRoute.",
+  description: siteDescription,
+  applicationName: "BrutalStudy",
+  openGraph: {
+    title: "BrutalStudy — AI Study Workspace",
+    description: siteDescription,
+    url: "/",
+    siteName: "BrutalStudy",
+    type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1344,
+        height: 756,
+        alt: "BrutalStudy AI Study Workspace showing Doubt Solver, focus timer, and connected OpenCode models",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BrutalStudy — AI Study Workspace",
+    description: siteDescription,
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {
@@ -29,7 +62,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#FAF9FB",
+  themeColor: "#EBF2E5",
 };
 
 export default function RootLayout({
@@ -50,7 +83,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-dvh bg-canvas text-ink font-sans antialiased selection:bg-[#F2E5F6] selection:text-[#4B2354]">
+      <body className="min-h-dvh bg-canvas text-ink font-sans antialiased selection:bg-[#E9F3E4] selection:text-[#4D6943]">
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

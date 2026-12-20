@@ -198,12 +198,12 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               }}
               className={`cursor-pointer rounded-full transition-all flex items-center justify-center ${
                 active
-                  ? "h-4 w-4 border border-[#4B2354] p-[2px]"
-                  : "h-2.5 w-2.5 bg-[#E6DCEB] hover:bg-[#9B6EA8]"
+                  ? "h-4 w-4 border border-[#4D6943] p-[2px]"
+                  : "h-2.5 w-2.5 bg-[#DDE5D8] hover:bg-[#B9C8B1]"
               }`}
             >
               {active ? (
-                <span className="h-full w-full rounded-full bg-[#4B2354]" />
+                <span className="h-full w-full rounded-full bg-[#4D6943]" />
               ) : null}
             </button>
           );
@@ -219,19 +219,19 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
             aria-hidden="true"
           >
             {/* Soft dial face & elapsed track */}
-            <circle cx={cx} cy={cy} r={fillR} fill="#FAF5FC" />
+            <circle cx={cx} cy={cy} r={fillR} fill="#EDF5E8" />
             <circle
               cx={cx}
               cy={cy}
               r={ringR}
               fill="none"
-              stroke="#EAE0F0"
+              stroke="#DBE5D5"
               strokeWidth={5}
             />
 
             {/* Remaining anticlockwise wedge sweep */}
             {sectorPath ? (
-              <path d={sectorPath} fill="#F2E5F6" opacity={0.85} />
+              <path d={sectorPath} fill="#ECF4E7" opacity={0.9} />
             ) : null}
 
             {/* Anticlockwise depleting ring */}
@@ -241,7 +241,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
                 cy={cy}
                 r={ringR}
                 fill="none"
-                stroke="#4B2354"
+                stroke="#4A5E42"
                 strokeWidth={5}
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -257,7 +257,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
                 cy={tipY}
                 r={5.5}
                 fill="#FFFFFF"
-                stroke="#4B2354"
+                stroke="#4A5E42"
                 strokeWidth={3}
               />
             ) : null}
@@ -265,17 +265,17 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
 
           {/* Center Readout */}
           <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center pointer-events-none">
-            <span className="text-sm font-medium text-[#4B2354]/90 mb-0.5">
+            <span className="text-sm font-medium text-[#5A6D54] mb-0.5">
               {activeModeMeta.title}
             </span>
             <div
               data-testid="pomodoro-clock"
-              className="text-[44px] leading-none font-bold tracking-tight text-[#4B2354] tabular-nums"
+              className="text-[44px] leading-none font-bold tracking-tight text-[#4E6448] tabular-nums"
             >
               {formatMs(remainingMs)}
             </div>
             {pomodoro.activeTaskTitle ? (
-              <span className="mt-2 max-w-[160px] truncate rounded-full bg-white/90 border border-[#E6DCEB] px-2.5 py-0.5 text-[10px] font-medium text-[#4B2354]">
+              <span className="mt-2 max-w-[160px] truncate rounded-full bg-[#F6FAF3]/95 border border-[#DCE5D7] px-2.5 py-0.5 text-[10px] font-medium text-[#6A726A]">
                 {pomodoro.activeTaskTitle}
               </span>
             ) : null}
@@ -292,7 +292,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               haptic.press();
               pausePomodoro();
             }}
-            className="cursor-pointer rounded-full bg-[#4B2354] hover:bg-[#5C2D67] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
+            className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
           >
             <Pause className="h-4 w-4" />
             Pause
@@ -304,7 +304,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               haptic.start();
               void startPomodoro();
             }}
-            className="cursor-pointer rounded-full bg-[#4B2354] hover:bg-[#5C2D67] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
+            className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
           >
             <Play className="h-4 w-4 fill-current" />
             Start
@@ -321,8 +321,8 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
           }}
           className={`h-10 w-10 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
             soundEnabled
-              ? "bg-[#F3F1F5] hover:bg-[#EAE5F0] text-[#141216]"
-              : "bg-[#F2E5F6] text-[#4B2354]"
+              ? "bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#4A5E42]"
+              : "bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#8B9787]"
           }`}
         >
           {soundEnabled ? (
@@ -340,9 +340,9 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
             haptic.rigid();
             resetPomodoro();
           }}
-          className="h-10 w-10 rounded-full bg-[#F3F1F5] hover:bg-[#EAE5F0] text-[#141216] inline-flex items-center justify-center cursor-pointer transition-colors"
+          className="h-10 w-10 rounded-full bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#4A5E42] inline-flex items-center justify-center cursor-pointer transition-colors"
         >
-          <span className="h-5 w-5 rounded-full border-[1.75px] border-[#141216] inline-flex items-center justify-center">
+          <span className="h-5 w-5 rounded-full border-[1.75px] border-[#4A5E42] inline-flex items-center justify-center">
             <Square className="h-2 w-2 fill-current" />
           </span>
         </button>
@@ -358,8 +358,8 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
           }}
           className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
             activePanel === "configure"
-              ? "border-[#4B2354] bg-[#F2E5F6] text-[#4B2354]"
-              : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] text-[#141216]"
+              ? "border-[#4D6943] bg-[#E9F3E4] text-[#4D6943]"
+              : "border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A]"
           }`}
         >
           <Settings className="h-3.5 w-3.5" />
@@ -374,8 +374,8 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
           }}
           className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
             activePanel === "log"
-              ? "border-[#4B2354] bg-[#F2E5F6] text-[#4B2354]"
-              : "border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] text-[#141216]"
+              ? "border-[#4D6943] bg-[#E9F3E4] text-[#4D6943]"
+              : "border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A]"
           }`}
         >
           <SquarePen className="h-3.5 w-3.5" />
@@ -388,7 +388,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
             haptic.tap();
             onOpenTodo?.();
           }}
-          className="cursor-pointer rounded-lg border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] text-[#141216] px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          className="cursor-pointer rounded-lg border border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A] px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
         >
           <CheckSquare className="h-3.5 w-3.5" />
           Todo
@@ -397,7 +397,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
 
       {/* Inline Configure Panel */}
       {activePanel === "configure" ? (
-        <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3 space-y-2.5 text-xs">
+        <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3 space-y-2.5 text-xs">
           <div className="grid grid-cols-3 gap-1">
             {MODE_TABS.map((tab) => (
               <button
@@ -409,8 +409,8 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
                 }}
                 className={`cursor-pointer rounded-md py-1 text-[11px] font-medium transition-colors ${
                   pomodoro.mode === tab.mode
-                    ? "bg-[#141216] text-white"
-                    : "bg-white border border-[#E6E2EC] text-[#6B6671] hover:text-[#141216]"
+                    ? "bg-[#1B251A] text-white"
+                    : "bg-white border border-[#DFE5DA] text-[#667263] hover:text-[#1B251A]"
                 }`}
               >
                 {tab.label} ({tab.mins}m)
@@ -418,7 +418,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
             ))}
           </div>
           <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[11px] font-medium text-[#6B6671]">
+            <span className="text-[11px] font-medium text-[#667263]">
               Focus length:
             </span>
             <div className="flex items-center gap-1">
@@ -432,8 +432,8 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
                   }}
                   className={`cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${
                     pomodoro.mode === "focus" && pomodoro.durationMinutes === mins
-                      ? "bg-[#4B2354] text-white"
-                      : "bg-white border border-[#E6E2EC] text-[#141216] hover:bg-[#F2E5F6]"
+                      ? "bg-[#4D6943] text-white"
+                      : "bg-white border border-[#DFE5DA] text-[#1B251A] hover:bg-[#E9F3E4]"
                   }`}
                 >
                   {mins}m
@@ -446,15 +446,15 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
 
       {/* Inline Log Panel */}
       {activePanel === "log" ? (
-        <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-3 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#141216]">
+        <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#1B251A]">
             <span>Completed Sessions</span>
-            <span className="font-mono text-[#4B2354]">
+            <span className="font-mono text-[#4D6943]">
               {completedLog.length}
             </span>
           </div>
           {completedLog.length === 0 ? (
-            <p className="text-[11px] text-[#6B6671]">
+            <p className="text-[11px] text-[#667263]">
               Completed timers appear here when a session finishes.
             </p>
           ) : (
@@ -462,12 +462,12 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               {completedLog.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex items-center justify-between rounded-md bg-white border border-[#E6E2EC] px-2 py-1 text-[11px]"
+                  className="flex items-center justify-between rounded-md bg-white border border-[#DFE5DA] px-2 py-1 text-[11px]"
                 >
-                  <span className="capitalize font-medium text-[#141216]">
+                  <span className="capitalize font-medium text-[#1B251A]">
                     {entry.mode.replace("_", " ")} · {entry.minutes}m
                   </span>
-                  <span className="font-mono text-[10px] text-[#6B6671]">
+                  <span className="font-mono text-[10px] text-[#667263]">
                     {entry.at}
                   </span>
                 </li>

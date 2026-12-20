@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Cpu,
+  Link2,
   Loader2,
   MessageSquarePlus,
   Play,
@@ -11,7 +12,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
   Terminal,
   Wrench,
   X,
@@ -228,14 +228,14 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-6 w-6 rounded-lg bg-[#F2E5F6] text-[#4B2354] inline-flex items-center justify-center shrink-0">
+          <span className="h-6 w-6 rounded-lg bg-[#EEF5E9] text-[#4D6943] inline-flex items-center justify-center shrink-0">
             <Terminal className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <h3 className="font-display font-bold text-xs tracking-tight text-[#141216] truncate">
+            <h3 className="font-display font-bold text-xs tracking-tight text-[#1B251A] truncate">
               OpenCode Models
             </h3>
-            <p className="font-mono text-[9px] text-[#6B6671] truncate">
+            <p className="font-mono text-[9px] text-[#8D938C] truncate">
               {opencodeServiceUrl
                 ? `Daemon ${opencodeServiceUrl.replace(/^https?:\/\//, "")}`
                 : "DeepSeek · Muse · Local Agent"}
@@ -247,8 +247,8 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
           <span
             className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
               opencodeInstalled && opencodeModels.length > 0
-                ? "bg-[#F2E5F6] text-[#4B2354]"
-                : "bg-[#F3F1F5] text-[#6B6671]"
+                ? "bg-[#EEF5E9] text-[#5E7257]"
+                : "bg-[#F2F2F2] text-[#8B908C]"
             }`}
             title={
               opencodeVersion
@@ -259,8 +259,8 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 opencodeInstalled && opencodeModels.length > 0
-                  ? "bg-[#4B2354]"
-                  : "bg-[#A8A3AF]"
+                  ? "bg-[#7E9775]"
+                  : "bg-[#A5ADA2]"
               }`}
             />
             {opencodeInstalled
@@ -276,7 +276,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
               void fetchOpenCodeModels({ refresh: true });
             }}
             disabled={opencodeLoading}
-            className="rounded-md border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] p-1 text-[#6B6671] hover:text-[#141216] cursor-pointer disabled:opacity-50"
+            className="rounded-md border border-[#DFE5DA] bg-[#FEFEFE] hover:bg-[#F5F9F2] p-1 text-[#7B857C] hover:text-[#1B251A] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3 w-3 ${opencodeLoading ? "animate-spin" : ""}`}
@@ -287,7 +287,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
 
       {/* Error Notice */}
       {opencodeError ? (
-        <div className="rounded-lg border border-[#4B2354]/20 bg-[#F2E5F6]/70 px-2.5 py-1.5 font-mono text-[10px] text-[#4B2354]">
+        <div className="rounded-lg border border-[#4D6943]/20 bg-[#E9F3E4]/70 px-2.5 py-1.5 font-mono text-[10px] text-[#4D6943]">
           {opencodeError}
         </div>
       ) : null}
@@ -295,7 +295,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
       {/* Connected Models Chips */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#6B6671]">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5E6A60]">
             Connected ({opencodeConnectedIds.length})
           </span>
           <button
@@ -304,7 +304,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
               haptic.tap();
               setPickerOpen((prev) => !prev);
             }}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E6E2EC] bg-white hover:bg-[#F2E5F6] hover:text-[#4B2354] px-2 py-0.5 font-mono text-[10px] font-medium text-[#141216] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-[#E0E5DD] bg-[#FEFEFE] hover:bg-[#EEF5E9] hover:text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-medium text-[#3C473C] cursor-pointer transition-colors"
           >
             <Plus className="h-3 w-3" />
             {pickerOpen ? "Close" : `Connect (${opencodeModels.length})`}
@@ -312,9 +312,9 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
         </div>
 
         {opencodeConnectedIds.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[#E6E2EC] bg-[#FAF9FB] px-2.5 py-2 text-[11px] text-[#6B6671]">
+          <p className="rounded-lg border border-dashed border-[#DFE5DA] bg-[#F5F9F2] px-2.5 py-2 text-[11px] text-[#667263]">
             No OpenCode models pinned yet. Click{" "}
-            <span className="font-semibold text-[#4B2354]">Connect</span> above to add DeepSeek, Muse, or any local OpenCode model.
+            <span className="font-semibold text-[#4D6943]">Connect</span> above to add DeepSeek, Muse, or any local OpenCode model.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
@@ -326,10 +326,10 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                   key={modelId}
                   className={`group inline-flex items-center gap-1 rounded-lg border pl-2 pr-1 py-1 text-[11px] font-medium transition-colors ${
                     isSelectedInChat
-                      ? "border-[#4B2354] bg-[#4B2354] text-white"
+                      ? "border-[#4C6646] bg-[#4C6646] text-[#F5FBF2]"
                       : isSelectedInWidget
-                        ? "border-[#4B2354]/40 bg-[#F2E5F6] text-[#4B2354]"
-                        : "border-[#E6E2EC] bg-[#FAF9FB] text-[#141216] hover:bg-[#F2E5F6]/60"
+                        ? "border-[#7E9775] bg-[#7E9775] text-[#F5FBF2]"
+                        : "border-[#DFE5DA] bg-[#E9F3E5] text-[#4B5948] hover:bg-[#E2EEDD]"
                   }`}
                 >
                   <button
@@ -348,9 +348,9 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                     aria-label={`Disconnect ${modelId}`}
                     onClick={() => disconnectOpenCodeModel(modelId)}
                     className={`rounded p-0.5 cursor-pointer opacity-70 hover:opacity-100 ${
-                      isSelectedInChat
+                      isSelectedInChat || isSelectedInWidget
                         ? "hover:bg-white/15 text-white"
-                        : "hover:bg-black/5 text-[#6B6671]"
+                        : "hover:bg-black/5 text-[#667263]"
                     }`}
                   >
                     <X className="h-2.5 w-2.5" />
@@ -364,13 +364,13 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
         {/* Quick Preset Pills if not already pinned */}
         {quickPresets.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1 pt-0.5">
-            <span className="font-mono text-[9px] text-[#6B6671]">Quick add:</span>
+            <span className="font-mono text-[9px] text-[#667263]">Quick add:</span>
             {quickPresets.map((preset) => (
               <button
                 key={preset.modelId}
                 type="button"
                 onClick={() => connectOpenCodeModel(preset.modelId, true)}
-                className="inline-flex items-center gap-1 rounded border border-[#E6E2EC] bg-white hover:bg-[#F2E5F6] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#4B2354] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded border border-[#DFE5DA] bg-white hover:bg-[#E9F3E4] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#4D6943] cursor-pointer"
               >
                 <Plus className="h-2.5 w-2.5" />
                 {formatShortModelName(preset.modelId)}
@@ -381,17 +381,17 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
 
         {/* Active Chat Routing Strip */}
         {opencodeSelectedModelId ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E6E2EC] bg-[#FAF9FB] px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E1E7DD] bg-[#F6FAF3] px-2.5 py-1.5">
             <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase text-[#6B6671]">
+              <div className="font-mono text-[9px] uppercase text-[#7F897F]">
                 Agent Chat Route
               </div>
-              <div className="font-mono text-[10px] font-semibold text-[#141216] truncate">
+              <div className="font-mono text-[10px] font-semibold text-[#3E483D] truncate">
                 {opencodeSelectedModelId}
               </div>
             </div>
             {activeChatIsOpenCode ? (
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-[#F2E5F6] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4B2354]">
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-[#E4EFDF] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4D6943]">
                 <Check className="h-3 w-3" />
                 Active
               </span>
@@ -401,7 +401,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                 onClick={() =>
                   setOpenCodeSelectedModel(opencodeSelectedModelId, true)
                 }
-                className="shrink-0 rounded-md bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2 py-0.5 font-mono text-[10px] font-medium cursor-pointer"
+                className="shrink-0 rounded-md bg-[#4D6943] hover:bg-[#405A37] text-white px-2 py-0.5 font-mono text-[10px] font-medium cursor-pointer"
               >
                 Use in Chat
               </button>
@@ -412,9 +412,9 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
 
       {/* Expandable System OpenCode Model Browser */}
       {pickerOpen ? (
-        <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-2.5 space-y-2">
+        <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-2.5 space-y-2">
           <div className="relative">
-            <Search className="h-3 w-3 text-[#6B6671] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-3 w-3 text-[#667263] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
@@ -426,7 +426,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
 
           <div className="max-h-40 overflow-y-auto space-y-1 pr-0.5">
             {filteredPickerModels.length === 0 ? (
-              <p className="py-2 text-center font-mono text-[10px] text-[#6B6671]">
+              <p className="py-2 text-center font-mono text-[10px] text-[#667263]">
                 {opencodeLoading
                   ? "Discovering system OpenCode models..."
                   : "No matching OpenCode models found."}
@@ -444,8 +444,8 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                     }}
                     className={`w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-left font-mono text-[10px] cursor-pointer transition-colors ${
                       connected
-                        ? "bg-[#F2E5F6] text-[#4B2354] font-semibold"
-                        : "bg-white hover:bg-[#F2E5F6]/50 text-[#141216] border border-[#E6E2EC]"
+                        ? "bg-[#E9F3E4] text-[#4D6943] font-semibold"
+                        : "bg-white hover:bg-[#E9F3E4]/50 text-[#1B251A] border border-[#DFE5DA]"
                     }`}
                   >
                     <span className="truncate">{item.modelId}</span>
@@ -463,11 +463,11 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
       {/* Direct OpenCode AI Agent Task Runner */}
       <form
         onSubmit={(e) => void handleRunAgentTask(e)}
-        className="pt-2 border-t border-[#E6E2EC] space-y-2"
+        className="pt-2 border-t border-[#E5E9E2] space-y-2"
       >
         <div className="flex items-center justify-between gap-1">
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#6B6671]">
-            <Sparkles className="h-3 w-3 text-[#4B2354]" />
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5A655B]">
+            <Link2 className="h-3 w-3 text-[#5A655B]" />
             OpenCode Agent Task
           </span>
           {taskSessionId ? (
@@ -483,7 +483,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                 setTaskError(null);
               }}
               title={`Reset session ${taskSessionId}`}
-              className="inline-flex items-center gap-1 font-mono text-[9px] text-[#4B2354] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 font-mono text-[9px] text-[#4D6943] hover:underline cursor-pointer"
             >
               <RotateCcw className="h-2.5 w-2.5" />
               New Session
@@ -502,13 +502,13 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                 : "Connect DeepSeek or Muse above..."
             }
             disabled={!opencodeSelectedModelId || isRunningTask}
-            className="brutal-input flex-1 min-w-0 bg-white px-2.5 py-1.5 text-[11px]"
+            className="brutal-input flex-1 min-w-0 bg-white px-2.5 py-1.5 text-[11px] text-[#364137] placeholder:text-[#A1AAA1]"
           />
           {isRunningTask ? (
             <button
               type="button"
               onClick={handleCancelTask}
-              className="shrink-0 brutal-btn cursor-pointer bg-[#141216] text-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1"
+              className="shrink-0 brutal-btn cursor-pointer bg-[#1B251A] text-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1"
             >
               <Loader2 className="h-3 w-3 animate-spin" />
               Stop
@@ -517,7 +517,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
             <button
               type="submit"
               disabled={!taskPrompt.trim() || !opencodeSelectedModelId}
-              className="shrink-0 brutal-btn cursor-pointer bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 disabled:opacity-40"
+              className="shrink-0 brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-[#F5FBF2] border-[#4D6943] px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 disabled:opacity-60"
             >
               <Play className="h-3 w-3" />
               Run
@@ -530,7 +530,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
             {taskTools.map((tool) => (
               <span
                 key={tool}
-                className="inline-flex items-center gap-1 rounded bg-[#F2E5F6] px-1.5 py-0.5 font-mono text-[9px] text-[#4B2354]"
+                className="inline-flex items-center gap-1 rounded bg-[#E9F3E4] px-1.5 py-0.5 font-mono text-[9px] text-[#4D6943]"
               >
                 <Wrench className="h-2.5 w-2.5" />
                 {tool}
@@ -540,15 +540,15 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
         ) : null}
 
         {taskError ? (
-          <div className="rounded-lg border border-[#4B2354]/25 bg-[#F2E5F6] px-2.5 py-1.5 font-mono text-[10px] text-[#4B2354]">
+          <div className="rounded-lg border border-[#4D6943]/25 bg-[#E9F3E4] px-2.5 py-1.5 font-mono text-[10px] text-[#4D6943]">
             {taskError}
           </div>
         ) : null}
 
         {taskOutput || taskReasoning ? (
-          <div className="rounded-xl border border-[#E6E2EC] bg-[#FAF9FB] p-2.5 space-y-2">
+          <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-2.5 space-y-2">
             {taskReasoning ? (
-              <details className="text-[10px] text-[#6B6671]">
+              <details className="text-[10px] text-[#667263]">
                 <summary className="cursor-pointer font-mono uppercase text-[9px] font-semibold">
                   Agent Reasoning
                 </summary>
@@ -559,13 +559,13 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
             ) : null}
 
             {taskOutput ? (
-              <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-[#141216]">
+              <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-[#1B251A]">
                 {taskOutput}
               </div>
             ) : null}
 
-            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E6E2EC]">
-              <span className="font-mono text-[9px] text-[#6B6671] truncate">
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#DFE5DA]">
+              <span className="font-mono text-[9px] text-[#667263] truncate">
                 {taskTokens
                   ? `${taskTokens.input ?? 0} in · ${taskTokens.output ?? 0} out`
                   : isRunningTask
@@ -576,10 +576,10 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                 <button
                   type="button"
                   onClick={() => void handleCopyOutput()}
-                  className="inline-flex items-center gap-1 rounded border border-[#E6E2EC] bg-white hover:bg-[#FAF9FB] px-1.5 py-0.5 font-mono text-[9px] text-[#141216] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-[#DFE5DA] bg-white hover:bg-[#F5F9F2] px-1.5 py-0.5 font-mono text-[9px] text-[#1B251A] cursor-pointer"
                 >
                   {copiedOutput ? (
-                    <Check className="h-2.5 w-2.5 text-[#4B2354]" />
+                    <Check className="h-2.5 w-2.5 text-[#4D6943]" />
                   ) : (
                     <Copy className="h-2.5 w-2.5" />
                   )}
@@ -596,7 +596,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
                         opencodeSelectedModelId
                       );
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-[#4B2354] hover:bg-[#5C2D67] text-white px-2 py-0.5 font-mono text-[9px] font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded bg-[#4D6943] hover:bg-[#405A37] text-white px-2 py-0.5 font-mono text-[9px] font-medium cursor-pointer"
                   >
                     <MessageSquarePlus className="h-2.5 w-2.5" />
                     To Chat

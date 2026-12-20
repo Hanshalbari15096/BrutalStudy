@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 09 Folded Hex: Isometric hexagon split into a sharp notebook-spine cube -->
+  <polygon points="32,6 54,19 54,45 32,58 10,45 10,19" fill="#1B251A"/>
+  <path d="M32 32L54 19M32 32L10 19M32 32V58" stroke="#EBF2E5" stroke-width="4.2" stroke-linejoin="round"/>
+  <polygon points="32,12 47,21 32,29.5 17,21" fill="#4D6943"/>
+</svg>

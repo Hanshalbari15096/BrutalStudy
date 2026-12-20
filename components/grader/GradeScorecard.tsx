@@ -40,20 +40,20 @@ export function GradeScorecard({
 
   const stampBg =
     pct >= 80
-      ? "bg-[#F2E5F6] text-[#4B2354]"
+      ? "bg-[#E9F3E4] text-[#4D6943]"
       : pct >= 60
-        ? "bg-[#F3F1F5] text-[#141216]"
-        : "bg-[#141216] text-white";
+        ? "bg-[#EEF3E9] text-[#1B251A]"
+        : "bg-[#1B251A] text-white";
 
   return (
     <div className="brutal-card overflow-hidden">
-      <div className="border-b border-[#E6E2EC] px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-white">
+      <div className="border-b border-[#DFE5DA] px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-white">
         <div className="min-w-0">
-          <div className="font-mono text-[10px] font-semibold uppercase text-[#4B2354] flex items-center gap-1.5">
+          <div className="font-mono text-[10px] font-semibold uppercase text-[#4D6943] flex items-center gap-1.5">
             <Award className="h-3.5 w-3.5" />
             Rubric Grade Scorecard
           </div>
-          <h3 className="font-display font-bold text-sm tracking-tight text-[#141216] truncate mt-0.5">
+          <h3 className="font-display font-bold text-sm tracking-tight text-[#1B251A] truncate mt-0.5">
             {report.title}
           </h3>
         </div>
@@ -66,9 +66,9 @@ export function GradeScorecard({
         </div>
       </div>
 
-      <div className="p-3.5 space-y-3.5 bg-[#FAF9FB]">
+      <div className="p-3.5 space-y-3.5 bg-[#F5F9F2]">
         <div className="space-y-2">
-          <div className="font-mono text-[10px] font-semibold uppercase text-[#6B6671]">
+          <div className="font-mono text-[10px] font-semibold uppercase text-[#667263]">
             Criterion Breakdown
           </div>
           {report.criteria.map((item, idx) => {
@@ -80,17 +80,17 @@ export function GradeScorecard({
             return (
               <div
                 key={`${item.criterion}-${idx}`}
-                className="rounded-xl border border-[#E6E2EC] bg-white p-2.5 space-y-1.5"
+                className="rounded-xl border border-[#DFE5DA] bg-white p-2.5 space-y-1.5"
               >
-                <div className="flex items-center justify-between gap-2 font-mono text-xs font-semibold text-[#141216]">
+                <div className="flex items-center justify-between gap-2 font-mono text-xs font-semibold text-[#1B251A]">
                   <span>{item.criterion}</span>
-                  <span className="text-[#4B2354]">
+                  <span className="text-[#4D6943]">
                     {item.score} / {cMax}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#F3F1F5] overflow-hidden">
+                <div className="h-2 rounded-full bg-[#EEF3E9] overflow-hidden">
                   <motion.div
-                    className="h-full w-full bg-[#4B2354] origin-left rounded-full"
+                    className="h-full w-full bg-[#4D6943] origin-left rounded-full"
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: cPct / 100 }}
                     transition={{
@@ -101,7 +101,7 @@ export function GradeScorecard({
                   />
                 </div>
                 {!compact && item.feedback ? (
-                  <p className="text-xs text-[#6B6671] leading-snug">
+                  <p className="text-xs text-[#667263] leading-snug">
                     {item.feedback}
                   </p>
                 ) : null}
@@ -111,24 +111,24 @@ export function GradeScorecard({
         </div>
 
         <div className={`grid gap-2.5 ${compact ? "grid-cols-1" : "md:grid-cols-2"}`}>
-          <div className="rounded-xl border border-[#E6DCEB] bg-[#F2E5F6]/45 p-3 space-y-1.5">
-            <div className="font-mono text-[10px] font-semibold uppercase text-[#4B2354] flex items-center gap-1">
+          <div className="rounded-xl border border-[#D9E5D3] bg-[#E9F3E4]/45 p-3 space-y-1.5">
+            <div className="font-mono text-[10px] font-semibold uppercase text-[#4D6943] flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Strengths
             </div>
-            <ul className="list-disc pl-4 space-y-1 text-xs text-[#141216]">
+            <ul className="list-disc pl-4 space-y-1 text-xs text-[#1B251A]">
               {report.strengths.map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[#E6E2EC] bg-white p-3 space-y-1.5">
-            <div className="font-mono text-[10px] font-semibold uppercase text-[#141216] flex items-center gap-1">
-              <Wrench className="h-3.5 w-3.5 text-[#4B2354]" />
+          <div className="rounded-xl border border-[#DFE5DA] bg-white p-3 space-y-1.5">
+            <div className="font-mono text-[10px] font-semibold uppercase text-[#1B251A] flex items-center gap-1">
+              <Wrench className="h-3.5 w-3.5 text-[#4D6943]" />
               Fix These Next
             </div>
-            <ul className="list-disc pl-4 space-y-1 text-xs text-[#48454D]">
+            <ul className="list-disc pl-4 space-y-1 text-xs text-[#2F3D2B]">
               {report.improvements.map((imp, i) => (
                 <li key={i}>{imp}</li>
               ))}
@@ -150,7 +150,7 @@ export function GradeScorecard({
               haptic.success();
               setSavedCard(true);
             }}
-            className="brutal-btn cursor-pointer w-full bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="brutal-btn cursor-pointer w-full bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
             <Layers className="h-3.5 w-3.5" />
             {savedCard

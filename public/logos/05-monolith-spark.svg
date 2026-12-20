@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 05 Monolith Spark: Kimi-inspired stark rounded mark with a single bright insight dot -->
+  <path d="M12 18C12 14.686 14.686 12 18 12H36C41.523 12 46 16.477 46 22V22C46 26.5 43 30.3 38.8 31.5C43.9 32.7 48 37.2 48 42.5C48 48.851 42.851 54 36.5 54H18C14.686 54 12 51.314 12 48V18Z" fill="#1B251A"/>
+  <circle cx="51" cy="12" r="6" fill="#4D6943"/>
+</svg>

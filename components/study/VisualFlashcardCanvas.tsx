@@ -386,7 +386,7 @@ export function VisualFlashcardCanvas({
 
   return (
     <div
-      className={`rounded-2xl bg-white border border-[#EAE6F0] shadow-[0_6px_24px_rgba(30,20,45,0.06)] p-4 sm:p-5 ${className}`}
+      className={`rounded-2xl bg-white border border-[#EEF3E9] shadow-[0_6px_24px_rgba(30,41,27,0.06)] p-4 sm:p-5 ${className}`}
     >
       <VisualFlashcardInner card={card} mainTheme={mainTheme} />
     </div>

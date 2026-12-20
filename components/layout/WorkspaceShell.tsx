@@ -526,8 +526,8 @@ export function WorkspaceShell() {
 
   const ttftBadgeClass =
     ttftMs === null
-      ? "bg-[#F3F1F5] text-[#6B6671]"
-      : "bg-[#F2E5F6] text-[#4B2354]";
+      ? "bg-[#F2F2F2] text-[#8B908C]"
+      : "bg-[#E9F3E4] text-[#4D6943]";
 
   const dueCardsCount = revisionCards.filter(
     (c) => new Date(c.next_review_at).getTime() <= Date.now()
@@ -636,25 +636,26 @@ export function WorkspaceShell() {
   }
 
   const leftRailContent = (
-    <div className="flex flex-col h-full bg-[#141216] text-[#FAF9FB]">
+    <div className="flex flex-col h-full bg-[#1E291B] text-[#EEF3E9]">
       {/* Brand Row */}
       <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="h-6 w-6 rounded-md bg-[#4B2354] inline-flex items-center justify-center shrink-0">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <span className="h-6 w-6 rounded-md bg-[#4F6A47] inline-flex items-center justify-center shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
                 d="M12 2V22M2 12H22M4.9 4.9L19.1 19.1M19.1 4.9L4.9 19.1"
-                stroke="#F2E5F6"
-                strokeWidth="2.2"
+                stroke="#BCD7B6"
+                strokeWidth="3"
                 strokeLinecap="round"
               />
+              <circle cx="12" cy="12" r="4.6" fill="#BCD7B6" />
             </svg>
           </span>
-          <span className="font-display font-semibold text-sm tracking-tight text-white">
+          <span className="font-display font-semibold text-sm tracking-tight text-[#EAF0E6]">
             BrutalStudy
           </span>
         </div>
-        <span className="font-mono text-[10px] text-white/45 uppercase">
+        <span className="font-mono text-[10px] text-[#84907E] uppercase">
           {isHydratingChats
             ? "Sync..."
             : memoryStorageMode === "supabase"
@@ -668,9 +669,9 @@ export function WorkspaceShell() {
         <button
           type="button"
           onClick={() => void createThread(activeRole)}
-          className="cursor-pointer w-full rounded-lg bg-[#201D24] hover:bg-[#2A2530] border border-white/10 text-white px-3 py-2 text-[13px] font-medium flex items-center gap-2 transition-colors"
+          className="cursor-pointer w-full rounded-lg bg-[#283426] hover:bg-[#2F3D2B] border border-[#3C4A39] text-[#E6EDE2] px-3 py-2 text-[13px] font-medium flex items-center gap-2 transition-colors"
         >
-          <Plus className="h-4 w-4 text-[#D8B8E2]" />
+          <Plus className="h-4 w-4 text-[#CFE2C9]" />
           <span>New</span>
         </button>
 
@@ -682,14 +683,14 @@ export function WorkspaceShell() {
             setMobileLeftOpen(false);
             setMobileRightOpen(true);
           }}
-          className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+          className="cursor-pointer w-full rounded-lg bg-[#273224] hover:bg-[#2D3A29] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
           <span className="inline-flex items-center gap-2.5">
-            <Calendar className="h-4 w-4 text-white/60" />
+            <Calendar className="h-4 w-4 text-[#97A48E]" />
             Study Plans
           </span>
           {studyPlans.length > 0 ? (
-            <span className="font-mono text-[10px] text-[#D8B8E2]">
+            <span className="font-mono text-[10px] text-[#A9B8A1]">
               {studyPlans.length}
             </span>
           ) : null}
@@ -702,10 +703,10 @@ export function WorkspaceShell() {
             setVisualStudioOpen(true);
             setMobileLeftOpen(false);
           }}
-          className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+          className="cursor-pointer w-full rounded-lg hover:bg-[#273224] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
           <span className="inline-flex items-center gap-2.5">
-            <Sparkles className="h-4 w-4 text-white/60" />
+            <Sparkles className="h-4 w-4 text-[#97A48E]" />
             Flashcards
           </span>
         </button>
@@ -717,10 +718,10 @@ export function WorkspaceShell() {
             setQuizStudioOpen(true);
             setMobileLeftOpen(false);
           }}
-          className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+          className="cursor-pointer w-full rounded-lg hover:bg-[#273224] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
           <span className="inline-flex items-center gap-2.5">
-            <ClipboardCheck className="h-4 w-4 text-white/60" />
+            <ClipboardCheck className="h-4 w-4 text-[#97A48E]" />
             Quiz
           </span>
         </button>
@@ -733,14 +734,14 @@ export function WorkspaceShell() {
             setMobileLeftOpen(false);
             setMobileRightOpen(true);
           }}
-          className="cursor-pointer w-full rounded-lg hover:bg-[#1E1B22] text-white/85 hover:text-white px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+          className="cursor-pointer w-full rounded-lg hover:bg-[#273224] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
           <span className="inline-flex items-center gap-2.5">
-            <Award className="h-4 w-4 text-white/60" />
+            <Award className="h-4 w-4 text-[#97A48E]" />
             Grade Reports
           </span>
           {assignmentGrades.length > 0 ? (
-            <span className="font-mono text-[10px] text-[#D8B8E2]">
+            <span className="font-mono text-[10px] text-[#A9B8A1]">
               {assignmentGrades.length}
             </span>
           ) : null}
@@ -748,7 +749,7 @@ export function WorkspaceShell() {
       </div>
 
       {/* Recents Section */}
-      <div className="px-3.5 py-1.5 text-[11px] font-medium text-white/45 flex items-center justify-between">
+      <div className="px-3.5 py-1.5 text-[11px] font-medium text-[#879380] flex items-center justify-between">
         <span>Recents</span>
         <span className="font-mono text-[10px]">{threads.length}</span>
       </div>
@@ -762,8 +763,8 @@ export function WorkspaceShell() {
               key={thread.id}
               className={`group rounded-lg transition-colors ${
                 isCurrent
-                  ? "bg-[#26212C] text-white"
-                  : "text-white/70 hover:bg-[#1C1920] hover:text-white"
+                  ? "bg-[#2F3D2B] text-[#EEF3E9]"
+                  : "text-[#B9C4B2] hover:bg-[#273224] hover:text-[#EEF3E9]"
               }`}
             >
               <div className="flex items-center justify-between gap-1 px-2.5 py-1.5">
@@ -774,21 +775,21 @@ export function WorkspaceShell() {
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      isCurrent ? "bg-[#C79CD4]" : "bg-white/25"
+                      isCurrent ? "bg-[#B9C8B1]" : "bg-[#6F7D67]"
                     }`}
                   />
                   <span className="text-[13px] font-normal leading-snug truncate">
                     {thread.title}
                   </span>
                 </button>
-                <span className="hidden group-hover:inline-block font-mono text-[9px] text-white/40 uppercase shrink-0">
+                <span className="hidden group-hover:inline-block font-mono text-[9px] text-[#88947F] uppercase shrink-0">
                   {roleMeta.shortLabel}
                 </span>
                 <button
                   type="button"
                   aria-label={`Delete ${thread.title}`}
                   onClick={() => void deleteThread(thread.id)}
-                  className="p-1 opacity-0 group-hover:opacity-75 hover:!opacity-100 text-white/70 hover:text-white cursor-pointer shrink-0 transition-opacity"
+                  className="p-1 opacity-0 group-hover:opacity-75 hover:!opacity-100 text-[#B9C4B2] hover:text-[#EEF3E9] cursor-pointer shrink-0 transition-opacity"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -799,16 +800,16 @@ export function WorkspaceShell() {
       </div>
 
       {/* Bottom Gateway / User Pill */}
-      <div className="p-3 border-t border-white/10 flex items-center justify-between text-xs">
+      <div className="p-3 border-t border-[#2A3527] flex items-center justify-between text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-6 w-6 rounded-full bg-[#4B2354] text-[#F2E5F6] font-mono text-[10px] font-semibold inline-flex items-center justify-center shrink-0">
-            BS
+          <span className="h-6 w-6 rounded-full bg-[#4E6547] text-[#D3E7CC] font-mono text-[10px] font-semibold inline-flex items-center justify-center shrink-0">
+            N
           </span>
           <div className="min-w-0">
-            <div className="text-[11px] font-medium text-white truncate">
+            <div className="text-[11px] font-medium text-[#ECF2E8] truncate">
               Study Workspace
             </div>
-            <div className="font-mono text-[9px] text-white/50 truncate">
+            <div className="font-mono text-[9px] text-[#8B9682] truncate">
               {selectedModel.startsWith("opencode:") && opencodeInstalled
                 ? "OpenCode Live"
                 : omniReachable
@@ -826,8 +827,8 @@ export function WorkspaceShell() {
             omniReachable ||
             fccReachable ||
             (selectedModel.startsWith("opencode:") && opencodeInstalled)
-              ? "bg-[#C79CD4]"
-              : "bg-white/25"
+              ? "bg-[#B6C5AE]"
+              : "bg-[#7C8876]"
           }`}
         />
       </div>
@@ -835,7 +836,16 @@ export function WorkspaceShell() {
   );
 
   const rightRailContent = (
-    <div className="flex flex-col h-full bg-[#FAF9FB] p-3 space-y-3 overflow-y-auto overscroll-contain-panel">
+    <div className="relative h-full bg-[#EBF2E5] overflow-y-auto overscroll-contain-panel">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 bottom-[130px] h-20 w-20 text-white/30"
+        fill="currentColor"
+      >
+        <path d="M12 1.5C12.9 8.2 15.8 11.1 22.5 12 15.8 12.9 12.9 15.8 12 22.5 11.1 15.8 8.2 12.9 1.5 12 8.2 11.1 11.1 8.2 12 1.5Z" />
+      </svg>
+      <div className="relative z-10 p-3 flex flex-col gap-3">
       <PomodoroWidget onOpenTodo={() => setRightRailTab("plans")} />
 
       <OpenCodeWidget
@@ -851,8 +861,8 @@ export function WorkspaceShell() {
       {rightRailTab === "plans" ? (
         <div className="space-y-3">
           {studyPlans.length === 0 ? (
-            <div className="brutal-card p-3 font-mono text-[11px] text-[#6B6671]">
-              Switch to <code className="bg-[#F2E5F6] text-[#4B2354] px-1 rounded">/plan</code> and ask for a study schedule to populate Pomodoro tasks here.
+            <div className="brutal-card p-3 font-mono text-[11px] text-[#667263]">
+              Switch to <code className="bg-[#E9F3E4] text-[#4D6943] px-1 rounded">/plan</code> and ask for a study schedule to populate Pomodoro tasks here.
             </div>
           ) : (
             studyPlans.map((plan) => (
@@ -873,16 +883,16 @@ export function WorkspaceShell() {
           <button
             type="button"
             onClick={() => setGraderModalOpen(true)}
-            className="brutal-btn cursor-pointer w-full bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+            className="brutal-btn cursor-pointer w-full bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
           >
             <Upload className="h-3.5 w-3.5" />
             Grade New Assignment
           </button>
 
           {assignmentGrades.length === 0 ? (
-            <div className="brutal-card p-3 font-mono text-[11px] text-[#6B6671]">
+            <div className="brutal-card p-3 font-mono text-[11px] text-[#667263]">
               No graded assignments yet. Click above or type{" "}
-              <code className="bg-[#F2E5F6] text-[#4B2354] px-1 rounded">/grade</code>.
+              <code className="bg-[#E9F3E4] text-[#4D6943] px-1 rounded">/grade</code>.
             </div>
           ) : (
             assignmentGrades.map((grade) => (
@@ -902,20 +912,21 @@ export function WorkspaceShell() {
           )}
         </div>
       ) : null}
+      </div>
     </div>
   );
 
   return (
     <div className="h-dvh flex overflow-hidden bg-canvas">
       {/* Full-Height Dark Left Sidebar (Claude Style + Black 820 SW) */}
-      <aside className="no-print hidden lg:block w-[256px] shrink-0 h-full border-r border-[#242029]">
+      <aside className="no-print hidden lg:block w-[256px] shrink-0 h-full border-r border-[#283426]">
         {leftRailContent}
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Clean Minimal White Header */}
-        <header className="no-print bg-white border-b border-[#E6E2EC] px-3 md:px-6 py-2 shrink-0 z-20">
+        <header className="no-print bg-[#FEFEFE] border-b border-[#E8EDE6] px-3 md:px-6 py-2 shrink-0 z-20">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -931,10 +942,10 @@ export function WorkspaceShell() {
               </button>
 
               <div className="flex items-center gap-1 text-xs min-w-0">
-                <span className="text-[#6B6671] font-medium hidden sm:inline">
+                <span className="text-[#747D75] font-medium hidden sm:inline">
                   Workspace
                 </span>
-                <span className="text-[#C7C1D0] hidden sm:inline">/</span>
+                <span className="text-[#AAB2A9] hidden sm:inline">/</span>
                 <RoleSwitcher
                   activeRole={activeRole}
                   onSelectRole={handleSelectRole}
@@ -956,7 +967,7 @@ export function WorkspaceShell() {
                       ? `FCC Online (${fccBaseUrl})`
                       : "Select AI Model"
                 }
-                className="hidden md:block brutal-input bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#141216] max-w-[205px] cursor-pointer truncate"
+                className="hidden md:block brutal-input bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#4E5A50] max-w-[205px] cursor-pointer truncate"
               >
                 {availableModels.length === 0 ? (
                   <option value="omniroute:auto">OmniRoute : auto</option>
@@ -986,9 +997,9 @@ export function WorkspaceShell() {
                   setVisualStudioOpen(true);
                 }}
                 title="Open Visual Flashcard Maker (from handwritten notes)"
-                className="brutal-btn cursor-pointer px-2.5 py-1 text-xs inline-flex items-center gap-1.5 bg-[#F2E5F6] hover:bg-[#E7D0EE] text-[#4B2354] border-[#DEC6E6]"
+                className="brutal-btn cursor-pointer px-2.5 py-1 text-xs inline-flex items-center gap-1.5 bg-[#EDF5E9] hover:bg-[#E3EFDD] text-[#43553C] border-[#DAE6D4]"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#4B2354]" />
+                <Sparkles className="h-3.5 w-3.5 text-[#4D6943]" />
                 <span className="hidden sm:inline">Flashcards</span>
               </button>
 
@@ -1001,15 +1012,15 @@ export function WorkspaceShell() {
                 title="Turn on mic · Voice Tutor mode"
                 className={`brutal-btn cursor-pointer px-2.5 py-1 text-xs inline-flex items-center gap-1.5 ${
                   voiceOverlayOpen || activeRole === "voice_duplex"
-                    ? "bg-[#4B2354] text-white border-[#4B2354]"
-                    : "bg-white hover:bg-[#FAF9FB] text-[#141216]"
+                    ? "bg-[#4D6943] text-white border-[#4D6943]"
+                    : "bg-[#FEFEFE] hover:bg-[#F6FAF3] text-[#22281E]"
                 }`}
               >
                 <Mic
                   className={`h-3.5 w-3.5 ${
                     voiceOverlayOpen || activeRole === "voice_duplex"
-                      ? "text-[#F2E5F6]"
-                      : "text-[#4B2354]"
+                      ? "text-[#E9F3E4]"
+                      : "text-[#4D6943]"
                   }`}
                 />
                 <span className="hidden sm:inline">Voice Tutor</span>
@@ -1027,8 +1038,8 @@ export function WorkspaceShell() {
                 }}
                 className={`brutal-btn cursor-pointer px-2 py-1 text-xs inline-flex items-center ${
                   hapticsOn
-                    ? "bg-[#F2E5F6] text-[#4B2354] border-[#DEC6E6]"
-                    : "bg-white text-[#6B6671]"
+                    ? "bg-[#EDF5E9] text-[#4D6943] border-[#DAE6D4]"
+                    : "bg-[#FEFEFE] text-[#7B857C]"
                 }`}
               >
                 {hapticsOn ? (
@@ -1054,10 +1065,10 @@ export function WorkspaceShell() {
                   }
                   className={`hidden xl:inline-flex items-center rounded-lg px-2 py-1 font-mono text-[10px] font-semibold uppercase max-w-[165px] truncate ${
                     lastFallbackUsed
-                      ? "bg-[#2E1434] text-white"
+                      ? "bg-[#1E291B] text-white"
                       : lastProviderUsed === "omniroute" || lastProviderUsed === "fcc"
-                        ? "bg-[#4B2354] text-white"
-                        : "bg-[#F3F1F5] text-[#141216]"
+                        ? "bg-[#4D6943] text-white"
+                        : "bg-[#EFF2EC] text-[#39443A]"
                   }`}
                 >
                   {lastProviderUsed}
@@ -1073,12 +1084,12 @@ export function WorkspaceShell() {
                   haptic.tap();
                   toggleMemoryDrawer();
                 }}
-                className="hidden lg:inline-flex brutal-btn bg-white hover:bg-[#FAF9FB] text-[#141216] px-2 py-1 text-xs items-center gap-1 cursor-pointer"
+                className="hidden lg:inline-flex brutal-btn bg-[#FEFEFE] hover:bg-[#F6FAF3] text-[#2E362E] px-2 py-1 text-xs items-center gap-1 cursor-pointer"
               >
                 {memoryDrawerOpen ? (
-                  <PanelRightClose className="h-4 w-4 text-[#6B6671]" />
+                  <PanelRightClose className="h-4 w-4 text-[#7B857C]" />
                 ) : (
-                  <PanelRightOpen className="h-4 w-4 text-[#6B6671]" />
+                  <PanelRightOpen className="h-4 w-4 text-[#7B857C]" />
                 )}
               </button>
 
@@ -1089,7 +1100,7 @@ export function WorkspaceShell() {
                   haptic.press();
                   setMobileRightOpen(!mobileRightOpen);
                 }}
-                className="lg:hidden brutal-btn bg-[#4B2354] text-white border-[#4B2354] px-2 py-1.5 text-xs cursor-pointer"
+                className="lg:hidden brutal-btn bg-[#4D6943] text-white border-[#4D6943] px-2 py-1.5 text-xs cursor-pointer"
               >
                 <Brain className="h-4 w-4" />
               </button>
@@ -1124,7 +1135,7 @@ export function WorkspaceShell() {
                   animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { x: "-100%" }}
                   transition={{ duration: 0.28, ease: MOTION_EASE_DRAWER }}
-                  className="w-[min(268px,84vw)] h-full border-r border-[#242029] bg-[#141216] flex flex-col"
+                  className="w-[min(268px,84vw)] h-full border-r border-[#2A3527] bg-[#1E291B] flex flex-col"
                 >
                   <div className="border-b border-white/10 px-3 py-2 flex items-center justify-between text-white">
                     <span className="font-display font-semibold text-xs">
@@ -1187,7 +1198,7 @@ export function WorkspaceShell() {
           </main>
 
           {memoryDrawerOpen ? (
-            <aside className="no-print hidden lg:block w-[336px] xl:w-[356px] shrink-0 border-l border-[#E6E2EC] h-full bg-[#FAF9FB]">
+            <aside className="no-print hidden lg:block w-[336px] xl:w-[356px] shrink-0 border-l border-[#DFE6DA] h-full bg-[#EBF2E5]">
               {rightRailContent}
             </aside>
           ) : null}
@@ -1213,10 +1224,10 @@ export function WorkspaceShell() {
                   animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
                   transition={{ duration: 0.28, ease: MOTION_EASE_DRAWER }}
-                  className="w-[min(340px,92vw)] h-full border-l border-[#E6E2EC] bg-[#FAF9FB] flex flex-col"
+                  className="w-[min(340px,92vw)] h-full border-l border-[#DFE6DA] bg-[#EBF2E5] flex flex-col"
                 >
-                  <div className="border-b border-[#E6E2EC] bg-white px-3.5 py-2.5 flex items-center justify-between">
-                    <span className="font-display font-semibold text-xs text-[#141216]">
+                  <div className="border-b border-[#E2E7DE] bg-[#FEFEFE] px-3.5 py-2.5 flex items-center justify-between">
+                    <span className="font-display font-semibold text-xs text-[#1B251A]">
                       Pomodoro · Memory · Models
                     </span>
                     <button
@@ -1225,7 +1236,7 @@ export function WorkspaceShell() {
                         haptic.tap();
                         setMobileRightOpen(false);
                       }}
-                      className="cursor-pointer p-1 text-[#6B6671] hover:text-[#141216]"
+                      className="cursor-pointer p-1 text-[#667263] hover:text-[#1B251A]"
                     >
                       <X className="h-4 w-4" />
                     </button>

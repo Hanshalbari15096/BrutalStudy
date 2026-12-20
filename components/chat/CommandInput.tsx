@@ -571,7 +571,7 @@ export function CommandInput({
       className={`no-print relative ${
         centered
           ? "w-full max-w-2xl mx-auto px-4 pb-2"
-          : "w-full bg-canvas/95 backdrop-blur-sm border-t border-[#E6E2EC] px-3 md:px-6 py-3"
+          : "w-full bg-canvas/95 backdrop-blur-sm border-t border-[#DFE5DA] px-3 md:px-6 py-3"
       }`}
     >
       <div className={`${centered ? "w-full" : "max-w-3xl mx-auto"} relative`}>
@@ -580,13 +580,13 @@ export function CommandInput({
           <div
             role="listbox"
             aria-label="Slash commands"
-            className="absolute left-0 right-0 bottom-full mb-2 z-30 rounded-xl border border-[#E6E2EC] bg-white shadow-[0_12px_32px_rgba(20,18,22,0.12)] max-h-72 overflow-y-auto"
+            className="absolute left-0 right-0 bottom-full mb-2 z-30 rounded-xl border border-[#DFE5DA] bg-white shadow-[0_12px_32px_rgba(27,37,26,0.12)] max-h-72 overflow-y-auto"
           >
-            <div className="border-b border-[#E6E2EC] bg-[#FAF9FB] text-[#6B6671] px-3 py-1.5 flex items-center justify-between font-mono text-[11px] font-medium">
+            <div className="border-b border-[#DFE5DA] bg-[#F5F9F2] text-[#667263] px-3 py-1.5 flex items-center justify-between font-mono text-[11px] font-medium">
               <span>Slash Commands</span>
               <span>↑↓ Navigate · Enter select · Esc close</span>
             </div>
-            <div className="divide-y divide-[#F0ECF5]">
+            <div className="divide-y divide-[#EEF3E9]">
               {filteredCommands.map((cmd, index) => {
                 const isSelected = index === selectedIndex;
                 return (
@@ -598,18 +598,18 @@ export function CommandInput({
                     onMouseEnter={() => setSelectedIndex(index)}
                     onClick={() => applyCommand(cmd)}
                     className={`w-full px-3 py-2 text-left flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-colors ${
-                      isSelected ? "bg-[#F2E5F6]" : "bg-white hover:bg-[#FAF9FB]"
+                      isSelected ? "bg-[#E9F3E4]" : "bg-white hover:bg-[#F5F9F2]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="rounded-md bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 font-mono text-xs font-semibold">
+                      <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 font-mono text-xs font-semibold">
                         {cmd.command}
                       </span>
-                      <span className="text-xs font-semibold text-[#141216] truncate">
+                      <span className="text-xs font-semibold text-[#1B251A] truncate">
                         {cmd.description}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#6B6671] truncate">
+                    <span className="font-mono text-[11px] text-[#667263] truncate">
                       {cmd.syntax}
                     </span>
                   </button>
@@ -623,8 +623,8 @@ export function CommandInput({
           <div
             className={`mb-2 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium flex items-center justify-between gap-2 ${
               dictatingMode === "transcribing"
-                ? "bg-[#F2E5F6] border-[#DEC6E6] text-[#4B2354]"
-                : "bg-[#4B2354] border-[#4B2354] text-white"
+                ? "bg-[#E9F3E4] border-[#D3E0CE] text-[#4D6943]"
+                : "bg-[#4D6943] border-[#4D6943] text-white"
             }`}
           >
             <span className="truncate">
@@ -641,7 +641,7 @@ export function CommandInput({
                   haptic.tap();
                   stopDictation();
                 }}
-                className="rounded border border-white/30 bg-white text-[#141216] px-2 py-0.5 text-[10px] font-semibold shrink-0 cursor-pointer"
+                className="rounded border border-white/30 bg-white text-[#1B251A] px-2 py-0.5 text-[10px] font-semibold shrink-0 cursor-pointer"
               >
                 Stop
               </button>
@@ -650,7 +650,7 @@ export function CommandInput({
         ) : null}
 
         {dictateError ? (
-          <div className="mb-2 rounded-lg border border-[#E6D6EC] bg-[#F2E5F6] text-[#4B2354] px-3 py-1.5 text-xs font-medium flex items-center justify-between gap-2">
+          <div className="mb-2 rounded-lg border border-[#D7E3D1] bg-[#E9F3E4] text-[#4D6943] px-3 py-1.5 text-xs font-medium flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 truncate">
               <MicOff className="h-3.5 w-3.5 shrink-0" />
               {dictateError}
@@ -668,7 +668,7 @@ export function CommandInput({
 
         <form
           onSubmit={handleFormSubmit}
-          className="rounded-2xl border border-[#DFDAE7] bg-white shadow-[0_2px_14px_rgba(20,18,22,0.06)] focus-within:border-[#4B2354] focus-within:shadow-[0_4px_20px_rgba(75,35,84,0.10)] transition-all p-3 space-y-2.5"
+          className="rounded-2xl border border-[#DFE5DA] bg-white shadow-[0_2px_14px_rgba(27,37,26,0.06)] focus-within:border-[#4D6943] focus-within:shadow-[0_4px_20px_rgba(77,105,67,0.10)] transition-all p-3 space-y-2.5"
         >
           <textarea
             ref={textareaRef}
@@ -677,7 +677,7 @@ export function CommandInput({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={`How can ${roleMeta.name} help you today?`}
-            className="w-full bg-transparent text-sm text-[#141216] placeholder:text-[#8E8995] font-normal resize-none focus:outline-none leading-relaxed"
+            className="w-full bg-transparent text-sm text-[#1B251A] placeholder:text-[#8D988E] font-normal resize-none focus:outline-none leading-relaxed"
           />
 
           <div className="flex items-center justify-between gap-2 pt-1">
@@ -690,7 +690,7 @@ export function CommandInput({
                   textareaRef.current?.focus();
                 }}
                 title="Open slash commands"
-                className="h-7 w-7 rounded-lg border border-transparent hover:border-[#E6E2EC] hover:bg-[#FAF9FB] text-[#6B6671] hover:text-[#141216] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                className="h-7 w-7 rounded-lg border border-transparent hover:border-[#DFE5DA] hover:bg-[#F5F9F2] text-[#768175] hover:text-[#1B251A] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -703,7 +703,7 @@ export function CommandInput({
               />
 
               {activeModelShort ? (
-                <span className="hidden sm:inline-block text-[11px] font-medium text-[#6B6671] truncate max-w-[160px] px-1">
+                <span className="hidden sm:inline-block text-[11px] font-medium text-[#637064] truncate max-w-[160px] px-1">
                   {activeModelShort}
                 </span>
               ) : null}
@@ -722,10 +722,10 @@ export function CommandInput({
                 }
                 className={`h-8 rounded-lg px-2.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                   dictatingMode === "speech" || dictatingMode === "recording"
-                    ? "bg-[#4B2354] text-white animate-pulse"
+                    ? "bg-[#4D6943] text-white animate-pulse"
                     : dictatingMode === "transcribing"
-                      ? "bg-[#F2E5F6] text-[#4B2354]"
-                      : "text-[#6B6671] hover:text-[#141216] hover:bg-[#F3F1F5]"
+                      ? "bg-[#E9F3E4] text-[#4D6943]"
+                      : "text-[#667263] hover:text-[#1B251A] hover:bg-[#EEF3E9]"
                 }`}
               >
                 {dictatingMode === "transcribing" ? (
@@ -756,8 +756,8 @@ export function CommandInput({
                 title="Turn on mic · Directly enable Voice Tutor mode"
                 className={`h-8 rounded-lg px-2 text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
                   activeRole === "voice_duplex"
-                    ? "bg-[#4B2354] text-white"
-                    : "text-[#6B6671] hover:text-[#4B2354] hover:bg-[#F2E5F6]"
+                    ? "bg-[#4D6943] text-white"
+                    : "text-[#667263] hover:text-[#4D6943] hover:bg-[#E9F3E4]"
                 }`}
               >
                 <Mic className="h-3.5 w-3.5" />
@@ -769,7 +769,7 @@ export function CommandInput({
                   type="button"
                   onClick={onStop}
                   aria-label="Stop response"
-                  className="h-8 px-3 rounded-lg bg-[#141216] hover:bg-[#2A2630] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-8 px-3 rounded-lg bg-[#1B251A] hover:bg-[#2F3D2B] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   <span>Stop</span>
@@ -779,7 +779,7 @@ export function CommandInput({
                   type="submit"
                   aria-label="Send message"
                   disabled={!input.trim()}
-                  className="h-8 w-8 rounded-lg bg-[#4B2354] hover:bg-[#5C2D67] text-white inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                  className="h-8 w-8 rounded-lg bg-[#4D6943] hover:bg-[#405A37] text-white inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-[0.68] disabled:cursor-not-allowed"
                 >
                   <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
                 </button>

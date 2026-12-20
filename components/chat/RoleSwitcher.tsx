@@ -74,8 +74,8 @@ export function RoleSwitcher({
         }}
         className={
           variant === "header"
-            ? "cursor-pointer rounded-lg px-2 py-1 hover:bg-[#F3F1F5] text-sm font-semibold text-[#141216] inline-flex items-center gap-1.5 transition-colors"
-            : "cursor-pointer rounded-md bg-[#F2E5F6] hover:bg-[#EBD6F2] text-[#4B2354] px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1 transition-colors"
+            ? "cursor-pointer rounded-lg px-2 py-1 hover:bg-[#EEF3E9] text-sm font-semibold text-[#1B251A] inline-flex items-center gap-1.5 transition-colors"
+            : "cursor-pointer rounded-md bg-[#EDF3E9] hover:bg-[#E4EFDE] text-[#384734] px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1 transition-colors"
         }
       >
         <span className="truncate max-w-[160px]">{activeMeta.name}</span>
@@ -103,7 +103,7 @@ export function RoleSwitcher({
                 : { opacity: 0, y: direction === "up" ? 4 : -4, scale: 0.98 }
             }
             transition={{ duration: 0.14, ease: MOTION_EASE_OUT }}
-            className={`absolute left-0 z-40 w-[min(340px,86vw)] rounded-xl border border-[#E6E2EC] bg-white p-1.5 shadow-[0_14px_38px_rgba(20,18,22,0.14)] ${
+            className={`absolute left-0 z-40 w-[min(340px,86vw)] rounded-xl border border-[#DFE5DA] bg-white p-1.5 shadow-[0_14px_38px_rgba(27,37,26,0.14)] ${
               direction === "up" ? "bottom-full mb-2" : "top-full mt-1.5"
             }`}
           >
@@ -121,21 +121,21 @@ export function RoleSwitcher({
                     onClick={() => handlePick(roleId)}
                     className={`w-full rounded-lg px-3 py-2 text-left flex items-start justify-between gap-3 cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-[#F2E5F6]/70"
-                        : "hover:bg-[#FAF9FB]"
+                        ? "bg-[#E9F3E4]/70"
+                        : "hover:bg-[#F5F9F2]"
                     }`}
                   >
                     <div className="min-w-0">
                       <div
                         className={`text-[13px] leading-snug ${
                           isSelected
-                            ? "font-semibold text-[#4B2354]"
-                            : "font-medium text-[#141216]"
+                            ? "font-semibold text-[#4D6943]"
+                            : "font-medium text-[#1B251A]"
                         }`}
                       >
                         {role.name}
                       </div>
-                      <div className="text-[11.5px] text-[#6B6671] leading-snug mt-0.5 line-clamp-1">
+                      <div className="text-[11.5px] text-[#667263] leading-snug mt-0.5 line-clamp-1">
                         {role.tagline}
                       </div>
                     </div>
@@ -143,11 +143,11 @@ export function RoleSwitcher({
                     <span className="shrink-0 mt-0.5 text-xs font-mono">
                       {isSelected ? (
                         <Check
-                          className="h-4 w-4 text-[#4B2354]"
+                          className="h-4 w-4 text-[#4D6943]"
                           strokeWidth={2.5}
                         />
                       ) : (
-                        <span className="text-[#9E97A6]">{idx + 1}</span>
+                        <span className="text-[#667263]">{idx + 1}</span>
                       )}
                     </span>
                   </button>

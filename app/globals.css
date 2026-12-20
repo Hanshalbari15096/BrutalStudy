@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #faf9fb;
-  --color-grid: #f3f1f5;
-  --color-ink: #141216;
-  --color-muted: #6b6671;
-  --color-hairline: #e6e2ec;
-  --color-violet: #4b2354;
-  --color-violet-hover: #5c2d67;
-  --color-violet-deep: #2e1434;
-  --color-violet-soft: #f2e5f6;
-  --color-violet-mid: #9b6ea8;
+  --color-canvas: #EBF2E5;
+  --color-grid: #E3EBDF;
+  --color-ink: #1B251A;
+  --color-muted: #667263;
+  --color-hairline: #DFE5DA;
+  --color-brand: #4D6943;
+  --color-brand-hover: #405A37;
+  --color-brand-deep: #1E291B;
+  --color-brand-soft: #E9F3E4;
+  --color-brand-mid: #7E9775;
 
-  --color-accent-doubt: #f2e5f6;
-  --color-accent-planner: #ece7f1;
-  --color-accent-revision: #f2e5f6;
-  --color-accent-grader: #4b2354;
-  --color-accent-explainer: #ece7f1;
-  --color-accent-jugaad: #2e1434;
-  --color-accent-voice: #4b2354;
+  --color-accent-doubt: #E9F3E4;
+  --color-accent-planner: #F2F7EE;
+  --color-accent-revision: #E9F3E4;
+  --color-accent-grader: #4D6943;
+  --color-accent-explainer: #E6F0E1;
+  --color-accent-jugaad: #1E291B;
+  --color-accent-voice: #3F5A3C;
 
   --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -41,8 +41,8 @@
   }
 
   body {
-    background-color: #faf9fb;
-    color: #141216;
+    background-color: #EBF2E5;
+    color: #1B251A;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.008em;
     overscroll-behavior: none;
@@ -58,12 +58,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #d7d1df;
+    background: #D5DED2;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #9b6ea8;
+    background: #7E9775;
   }
 
   button,
@@ -91,13 +91,13 @@
 @layer utilities {
   .brutal-card {
     background-color: #ffffff;
-    border: 1px solid #e6e2ec;
+    border: 1px solid #E1E5DD;
     border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(20, 18, 22, 0.04);
+    box-shadow: 0 1px 2px rgba(27,37,26, 0.05);
   }
 
   .brutal-btn {
-    border: 1px solid #ded9e6;
+    border: 1px solid #DFE5DA;
     border-radius: 8px;
     font-weight: 600;
     transition:
@@ -109,7 +109,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .brutal-btn:not(:disabled):hover {
-      border-color: #c8bfd4;
+      border-color: #C5CEC3;
     }
   }
 
@@ -118,7 +118,7 @@
   }
 
   .brutal-input {
-    border: 1px solid #ded9e6;
+    border: 1px solid #DFE5DA;
     border-radius: 8px;
     background-color: #ffffff;
     transition:
@@ -128,16 +128,16 @@
 
   .brutal-input:focus {
     outline: none;
-    border-color: #4b2354;
-    box-shadow: 0 0 0 3px rgba(75, 35, 84, 0.12);
+    border-color: #4D6943;
+    box-shadow: 0 0 0 3px rgba(77,105,67, 0.12);
   }
 
   .jugaad-stripes {
-    background: linear-gradient(90deg, #2e1434 0%, #4b2354 50%, #2e1434 100%);
+    background: linear-gradient(90deg, #1E291B 0%, #4D6943 50%, #1E291B 100%);
   }
 
   .bg-dot-grid {
-    background-color: #faf9fb;
+    background-color: #EBF2E5;
   }
 
   .overscroll-contain-panel {
@@ -148,8 +148,8 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0.65rem 0.9rem;
-    background-color: #f6f4f8;
-    border: 1px solid #e6e2ec;
+    background-color: #F2F7EE;
+    border: 1px solid #DFE5DA;
     border-radius: 10px;
     margin: 0.5rem 0;
   }
@@ -175,7 +175,7 @@
 
   body {
     background: #ffffff !important;
-    color: #141216 !important;
+    color: #1B251A !important;
     height: auto !important;
     overflow: visible !important;
   }

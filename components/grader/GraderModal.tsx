@@ -348,12 +348,12 @@ export function GraderModal({
             transition={{ duration: 0.22, ease: MOTION_EASE_OUT }}
             className="brutal-card w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
           >
-        <div className="border-b border-[#E6E2EC] bg-white px-4 py-3 flex items-center justify-between">
+        <div className="border-b border-[#DFE5DA] bg-white px-4 py-3 flex items-center justify-between">
           <div>
-            <h2 className="font-display font-bold text-sm tracking-tight text-[#141216]">
+            <h2 className="font-display font-bold text-sm tracking-tight text-[#1B251A]">
               Assignment Grader · Upload, Scan, or Paste
             </h2>
-            <p className="font-mono text-[11px] text-[#6B6671]">
+            <p className="font-mono text-[11px] text-[#667263]">
               Handwriting OCR for photos &amp; scanned PDFs, plus .txt, .md, and code files
             </p>
           </div>
@@ -361,7 +361,7 @@ export function GraderModal({
             type="button"
             aria-label="Close grader modal"
             onClick={onClose}
-            className="rounded-lg border border-[#E6E2EC] bg-white p-1.5 text-[#6B6671] hover:text-[#141216] hover:bg-[#FAF9FB] cursor-pointer"
+            className="rounded-lg border border-[#DFE5DA] bg-white p-1.5 text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -370,7 +370,7 @@ export function GraderModal({
         <form
           onSubmit={handleSubmit}
           onPaste={(e) => void handlePaste(e)}
-          className="p-4 space-y-3.5 overflow-y-auto bg-[#FAF9FB]"
+          className="p-4 space-y-3.5 overflow-y-auto bg-[#F5F9F2]"
         >
           <div>
             <label
@@ -391,12 +391,12 @@ export function GraderModal({
 
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-              <span className="font-mono text-[11px] font-bold uppercase text-[#141216]">
+              <span className="font-mono text-[11px] font-bold uppercase text-[#1B251A]">
                 Upload Pages, Photos, or Docs
               </span>
               <div className="flex items-center gap-1.5">
                 {ocrStatus ? (
-                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 inline-flex items-center gap-1">
+                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 inline-flex items-center gap-1">
                     {isExtracting ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
@@ -405,7 +405,7 @@ export function GraderModal({
                     {ocrStatus}
                   </span>
                 ) : fileName ? (
-                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#F2E5F6] text-[#4B2354] px-2 py-0.5 inline-flex items-center gap-1">
+                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 inline-flex items-center gap-1">
                     <FileText className="h-3 w-3" />
                     {fileName}
                   </span>
@@ -435,12 +435,12 @@ export function GraderModal({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isExtracting}
-                className="brutal-btn cursor-pointer w-full bg-white hover:bg-[#FAF9FB] py-2 px-3 text-xs inline-flex items-center justify-center gap-2"
+                className="brutal-btn cursor-pointer w-full bg-white hover:bg-[#F5F9F2] py-2 px-3 text-xs inline-flex items-center justify-center gap-2"
               >
                 {isExtracting ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#4B2354]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#4D6943]" />
                 ) : (
-                  <Upload className="h-4 w-4 text-[#4B2354]" strokeWidth={2.2} />
+                  <Upload className="h-4 w-4 text-[#4D6943]" strokeWidth={2.2} />
                 )}
                 {isExtracting
                   ? "Running Handwriting OCR..."
@@ -450,14 +450,14 @@ export function GraderModal({
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={isExtracting}
-                className="brutal-btn cursor-pointer bg-[#F2E5F6] hover:bg-[#E7D0EE] text-[#4B2354] border-[#4B2354]/25 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+                className="brutal-btn cursor-pointer bg-[#E9F3E4] hover:bg-[#E2EFDC] text-[#4D6943] border-[#4D6943]/25 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <Camera className="h-4 w-4" strokeWidth={2.2} />
                 Take Photo
               </button>
             </div>
 
-            <p className="mt-1.5 font-mono text-[10px] text-[#6B6671]">
+            <p className="mt-1.5 font-mono text-[10px] text-[#667263]">
               Tip: Select multiple notebook pages at once, paste a screenshot (Ctrl+V), or upload a scanned PDF.
             </p>
 
@@ -466,7 +466,7 @@ export function GraderModal({
                 {ocrPreviews.map((preview, idx) => (
                   <div
                     key={preview.id}
-                    className="relative shrink-0 w-16 h-20 rounded-md border border-[#E6E2EC] overflow-hidden bg-[#FAF9FB]"
+                    className="relative shrink-0 w-16 h-20 rounded-md border border-[#DFE5DA] overflow-hidden bg-[#F5F9F2]"
                     title={preview.name}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -475,7 +475,7 @@ export function GraderModal({
                       alt={`Page ${idx + 1}: ${preview.name}`}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#141216]/80 text-white font-mono text-[9px] px-1">
+                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#1B251A]/80 text-white font-mono text-[9px] px-1">
                       p{idx + 1}
                     </span>
                   </div>
@@ -486,7 +486,7 @@ export function GraderModal({
                     clearPreviews();
                     setOcrStatus(null);
                   }}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#E6E2EC] px-2 py-1 text-[10px] font-mono text-[#6B6671] hover:text-[#141216] hover:bg-[#FAF9FB] cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#DFE5DA] px-2 py-1 text-[10px] font-mono text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                   Clear scans
@@ -495,7 +495,7 @@ export function GraderModal({
             ) : null}
 
             {extractError ? (
-              <p className="mt-1.5 rounded-md bg-[#F2E5F6] border border-[#4B2354]/20 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#4B2354]">
+              <p className="mt-1.5 rounded-md bg-[#E9F3E4] border border-[#4D6943]/20 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#4D6943]">
                 {extractError}
               </p>
             ) : null}
@@ -505,7 +505,7 @@ export function GraderModal({
             <div className="flex items-center justify-between mb-1">
               <label
                 htmlFor="grader-submission"
-                className="font-mono text-[11px] font-bold uppercase text-[#141216]"
+                className="font-mono text-[11px] font-bold uppercase text-[#1B251A]"
               >
                 Submission Text (Review OCR before grading) *
               </label>
@@ -519,12 +519,12 @@ export function GraderModal({
                       setFileName(null);
                       clearPreviews();
                     }}
-                    className="font-mono text-[10px] text-[#4B2354] hover:underline cursor-pointer"
+                    className="font-mono text-[10px] text-[#4D6943] hover:underline cursor-pointer"
                   >
                     Clear text
                   </button>
                 ) : null}
-                <span className="font-mono text-[10px] text-[#6B6671]">
+                <span className="font-mono text-[10px] text-[#667263]">
                   {submissionText.length} chars
                 </span>
               </div>
@@ -557,18 +557,18 @@ export function GraderModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E2EC]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DFE5DA]">
             <button
               type="button"
               onClick={onClose}
-              className="brutal-btn cursor-pointer bg-white hover:bg-[#FAF9FB] text-[#141216] px-4 py-2 text-xs"
+              className="brutal-btn cursor-pointer bg-white hover:bg-[#F5F9F2] text-[#1B251A] px-4 py-2 text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!submissionText.trim() || isExtracting}
-              className="brutal-btn cursor-pointer bg-[#4B2354] hover:bg-[#5C2D67] text-white border-[#4B2354] px-5 py-2 text-xs disabled:opacity-40"
+              className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-5 py-2 text-xs disabled:opacity-40"
             >
               Grade Assignment
             </button>
