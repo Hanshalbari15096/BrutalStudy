@@ -194,6 +194,21 @@ export function ChatFeed({
                 getToolName(p) === "generate_jugaad_cheatsheet" &&
                 p.state === "output-available"
             );
+            const answerCardClass = hasPrintableCram
+              ? "group rounded-2xl border border-[#DFE5DA] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(27,37,26,0.03)] space-y-3.5"
+              : "no-print group rounded-2xl border border-[#343434] bg-[#212121] p-4 md:p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)] space-y-3.5";
+            const answerHeaderBorder = hasPrintableCram
+              ? "border-[#EEF3E9]"
+              : "border-[#333333]";
+            const answerDot = hasPrintableCram ? "bg-[#4D6943]" : "bg-[#7E9775]";
+            const answerName = hasPrintableCram ? "text-[#1B251A]" : "text-[#F2F2F2]";
+            const answerChip = hasPrintableCram
+              ? "bg-[#E9F3E4] text-[#4D6943]"
+              : "bg-[#2B3A29] text-[#B8D2AC]";
+            const answerAction = hasPrintableCram
+              ? "border-[#DFE5DA] bg-[#F5F9F2] hover:bg-[#E9F3E4] text-[#667263] hover:text-[#4D6943]"
+              : "border-[#3D3D3D] bg-[#2A2A2A] hover:bg-[#343434] text-[#C9C9C9] hover:text-white";
+            const answerMuted = hasPrintableCram ? "text-[#667263]" : "text-[#B5B5B5]";
 
             if (isUser) {
               const isEditing = editingIndex === idx;
@@ -310,14 +325,13 @@ export function ChatFeed({
             const hasMessagesAfter = idx < messages.length - 1;
 
             return (
-              <article
-                key={message.id}
-                className={`${hasPrintableCram ? "" : "no-print "}group rounded-2xl border border-[#DFE5DA] bg-white p-4 md:p-5 shadow-[0_1px_3px_rgba(27,37,26,0.03)] space-y-3.5`}
-              >
-                <div className="no-print flex items-center justify-between gap-2 pb-2 border-b border-[#EEF3E9]">
+              <article key={message.id} className={answerCardClass}>
+                <div
+                  className={`no-print flex items-center justify-between gap-2 pb-2 border-b ${answerHeaderBorder}`}
+                >
                   <div className="flex items-center gap-2">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#4D6943]" />
-                    <span className="text-xs font-semibold text-[#1B251A]">
+                    <span className={`inline-block h-2 w-2 rounded-full ${answerDot}`} />
+                    <span className={`text-xs font-semibold ${answerName}`}>
                       {roleMeta.name}
                     </span>
                   </div>
@@ -328,13 +342,15 @@ export function ChatFeed({
                         disabled={isBusy}
                         onClick={() => onRewindToMessage(idx + 1)}
                         title="Rewind conversation to right after this answer"
-                        className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 cursor-pointer rounded-md border border-[#DFE5DA] bg-[#F5F9F2] hover:bg-[#E9F3E4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#4D6943] inline-flex items-center gap-1 transition-opacity disabled:opacity-40"
+                        className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium inline-flex items-center gap-1 transition-opacity disabled:opacity-40 ${answerAction}`}
                       >
                         <RotateCcw className="h-2.5 w-2.5" />
                         Rewind here
                       </button>
                     ) : null}
-                    <span className="rounded-md bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    <span
+                      className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${answerChip}`}
+                    >
                       {roleMeta.slashCommand}
                     </span>
                   </div>
@@ -467,10 +483,15 @@ export function ChatFeed({
 
                 {fullText ? (
                   <div className={hasPrintableCram ? "no-print" : ""}>
-                    <MarkdownContent content={fullText} />
+                    <MarkdownContent
+                      content={fullText}
+                      variant={hasPrintableCram ? "light" : "dark"}
+                    />
                   </div>
                 ) : toolParts.length === 0 ? (
-                  <span className="no-print text-xs font-medium text-[#667263] animate-pulse">
+                  <span
+                    className={`no-print text-xs font-medium animate-pulse ${answerMuted}`}
+                  >
                     Thinking...
                   </span>
                 ) : null}

@@ -147,11 +147,15 @@
   .brutal-markdown .katex-display {
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 0.65rem 0.9rem;
-    background-color: #F2F7EE;
-    border: 1px solid #DFE5DA;
-    border-radius: 10px;
-    margin: 0.5rem 0;
+    padding: 0.35rem 0;
+    background-color: transparent;
+    border: none;
+    margin: 0.75rem 0;
+    text-align: center;
+  }
+
+  .brutal-markdown-dark .katex {
+    color: #f2f2f2;
   }
 }
 
