@@ -82,6 +82,11 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap"
           rel="stylesheet"
         />
+        <link
+          rel="icon"
+          type="image/png"
+          href="/logos/pasted-image-1.png"
+        />
       </head>
       <body className="min-h-dvh bg-canvas text-ink font-sans antialiased selection:bg-[#E9F3E4] selection:text-[#4D6943]">
         <MotionProvider>{children}</MotionProvider>

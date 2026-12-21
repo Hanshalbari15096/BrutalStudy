@@ -641,15 +641,15 @@ export function WorkspaceShell() {
       <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-6 w-6 rounded-md bg-[#4F6A47] inline-flex items-center justify-center shrink-0">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 2V22M2 12H22M4.9 4.9L19.1 19.1M19.1 4.9L4.9 19.1"
-                stroke="#BCD7B6"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              <circle cx="12" cy="12" r="4.6" fill="#BCD7B6" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logos/pasted-image-1.png"
+              alt="Logo"
+              width="16"
+              height="16"
+              className="h-4 w-4"
+              draggable={false}
+            />
           </span>
           <span className="font-display font-semibold text-sm tracking-tight text-[#EAF0E6]">
             BrutalStudy
