@@ -4,8 +4,8 @@ import {
   CheckSquare,
   Pause,
   Play,
+  RotateCcw,
   Settings,
-  Square,
   SquarePen,
   Volume2,
   VolumeX,
@@ -15,15 +15,15 @@ import type { PomodoroMode } from "@/lib/db/types";
 import { haptic } from "@/lib/haptics";
 import { useStudyStore } from "@/lib/store/useStudyStore";
 
-const MODE_TABS: Array<{
+const MODE_PRESETS: Array<{
   mode: PomodoroMode;
   label: string;
   title: string;
   mins: number;
 }> = [
-  { mode: "focus", label: "Focus", title: "Focus", mins: 25 },
-  { mode: "short_break", label: "Short", title: "Short Break", mins: 5 },
-  { mode: "long_break", label: "Long", title: "Long Break", mins: 15 },
+  { mode: "focus", label: "Focus 25m", title: "Focus", mins: 25 },
+  { mode: "focus", label: "Focus 50m", title: "Deep Focus", mins: 50 },
+  { mode: "long_break", label: "Break 15m", title: "Break", mins: 15 },
 ];
 
 const FOCUS_PRESETS = [15, 25, 45, 50];
@@ -33,26 +33,6 @@ function formatMs(ms: number): string {
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-function buildRemainingSectorPath(
-  cx: number,
-  cy: number,
-  r: number,
-  remainingRatio: number
-): string {
-  if (remainingRatio <= 0.001) return "";
-  if (remainingRatio >= 0.999) {
-    return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`;
-  }
-  const startAngle = -Math.PI / 2;
-  const endAngle = startAngle + remainingRatio * Math.PI * 2;
-  const x1 = cx + r * Math.cos(startAngle);
-  const y1 = cy + r * Math.sin(startAngle);
-  const x2 = cx + r * Math.cos(endAngle);
-  const y2 = cy + r * Math.sin(endAngle);
-  const largeArc = remainingRatio > 0.5 ? 1 : 0;
-  return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
 }
 
 function playAlarmBell() {
@@ -153,138 +133,128 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
     : pomodoro.remainingMsWhenPaused;
 
   const totalMs = Math.max(1, pomodoro.durationMinutes * 60_000);
-  const remainingRatio = Math.min(1, Math.max(0, remainingMs / totalMs));
+  const elapsedRatio = Math.min(1, Math.max(0, 1 - remainingMs / totalMs));
 
-  const size = 240;
-  const cx = size / 2;
-  const cy = size / 2;
-  const ringR = 108;
-  const fillR = 104;
-  const circumference = 2 * Math.PI * ringR;
-  const strokeDashoffset = circumference * (1 - remainingRatio);
+  const cx = 86;
+  const cy = 86;
+  const r = 64;
+  const circ = 2 * Math.PI * r;
+  const dash = elapsedRatio * circ;
+  const ticks = Array.from({ length: 24 }, (_, i) => i);
 
-  // Moving hand tip sweeps anticlockwise from 12 o'clock as remainingRatio decreases.
-  const tipAngle = -Math.PI / 2 + remainingRatio * Math.PI * 2;
-  const tipX = cx + ringR * Math.cos(tipAngle);
-  const tipY = cy + ringR * Math.sin(tipAngle);
-
-  const sectorPath = buildRemainingSectorPath(cx, cy, fillR, remainingRatio);
-  const activeModeMeta =
-    MODE_TABS.find((t) => t.mode === pomodoro.mode) ?? MODE_TABS[0];
+  const subLabel = pomodoro.isRunning
+    ? "IN FLOW"
+    : pomodoro.activeTaskTitle
+      ? pomodoro.activeTaskTitle.slice(0, 18).toUpperCase()
+      : pomodoro.mode === "focus"
+        ? "READY TO FOCUS"
+        : "BREAK TIME";
 
   return (
     <section
       aria-label="Pomodoro Timer"
-      className="brutal-card bg-white px-4 py-4 space-y-4"
+      className="rounded-[20px] bg-white border border-[#E4E9DF] px-4 py-4 flex flex-col items-center shadow-[0_1px_2px_rgba(33,38,30,0.03),0_10px_28px_-18px_rgba(33,38,30,0.12)]"
     >
-      {/* Top Centered Mode Indicator Dots (matches reference) */}
+      {/* Preset Segmented Pill */}
       <div
-        className="flex items-center justify-center gap-2"
+        className="flex items-center p-0.5 rounded-full bg-[#F1F4EC] border border-[#E0E7DA] mb-3.5"
         role="tablist"
         aria-label="Pomodoro mode"
       >
-        {MODE_TABS.map((tab) => {
-          const active = pomodoro.mode === tab.mode;
+        {MODE_PRESETS.map((preset) => {
+          const active =
+            pomodoro.mode === preset.mode &&
+            pomodoro.durationMinutes === preset.mins;
           return (
             <button
-              key={tab.mode}
+              key={preset.label}
               type="button"
               role="tab"
               aria-selected={active}
-              title={`${tab.title} (${tab.mins}m)`}
               onClick={() => {
                 haptic.tap();
-                switchPomodoroMode(tab.mode, tab.mins);
+                switchPomodoroMode(preset.mode, preset.mins);
               }}
-              className={`cursor-pointer rounded-full transition-all flex items-center justify-center ${
+              className={`cursor-pointer px-2.5 py-1 rounded-full text-[10.5px] font-medium transition ${
                 active
-                  ? "h-4 w-4 border border-[#4D6943] p-[2px]"
-                  : "h-2.5 w-2.5 bg-[#DDE5D8] hover:bg-[#B9C8B1]"
+                  ? "bg-white text-[#1C221A] shadow-xs"
+                  : "text-[#616C5D] hover:text-[#1C221A]"
               }`}
             >
-              {active ? (
-                <span className="h-full w-full rounded-full bg-[#4D6943]" />
-              ) : null}
+              {preset.label}
             </button>
           );
         })}
       </div>
 
-      {/* Big Circular Anticlockwise Alarm Dial */}
-      <div className="flex flex-col items-center">
-        <div className="relative w-[228px] h-[228px] sm:w-[240px] sm:h-[240px] flex items-center justify-center">
-          <svg
-            viewBox={`0 0 ${size} ${size}`}
-            className="w-full h-full overflow-visible"
-            aria-hidden="true"
-          >
-            {/* Soft dial face & elapsed track */}
-            <circle cx={cx} cy={cy} r={fillR} fill="#EDF5E8" />
-            <circle
-              cx={cx}
-              cy={cy}
-              r={ringR}
-              fill="none"
-              stroke="#DBE5D5"
-              strokeWidth={5}
-            />
-
-            {/* Remaining anticlockwise wedge sweep */}
-            {sectorPath ? (
-              <path d={sectorPath} fill="#ECF4E7" opacity={0.9} />
-            ) : null}
-
-            {/* Anticlockwise depleting ring */}
-            {remainingRatio > 0.002 ? (
-              <circle
-                cx={cx}
-                cy={cy}
-                r={ringR}
-                fill="none"
-                stroke="#4A5E42"
-                strokeWidth={5}
+      {/* Watch-Inspired Radial Chronometer Dial */}
+      <div className="relative">
+        <svg viewBox="0 0 172 172" className="w-40 h-40">
+          {ticks.map((i) => {
+            const a = ((i * 15 - 90) * Math.PI) / 180;
+            const x1 = cx + 76 * Math.cos(a);
+            const y1 = cy + 76 * Math.sin(a);
+            const innerR = i % 6 === 0 ? 69 : 72;
+            const x2 = cx + innerR * Math.cos(a);
+            const y2 = cy + innerR * Math.sin(a);
+            return (
+              <line
+                key={i}
+                x1={x1.toFixed(1)}
+                y1={y1.toFixed(1)}
+                x2={x2.toFixed(1)}
+                y2={y2.toFixed(1)}
+                stroke="#CBD6C3"
+                strokeWidth={i % 6 === 0 ? 2 : 1}
                 strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                transform={`rotate(-90 ${cx} ${cy})`}
               />
-            ) : null}
-
-            {/* Moving anticlockwise alarm marker dot */}
-            {remainingRatio > 0.005 && remainingRatio < 0.998 ? (
-              <circle
-                cx={tipX}
-                cy={tipY}
-                r={5.5}
-                fill="#FFFFFF"
-                stroke="#4A5E42"
-                strokeWidth={3}
-              />
-            ) : null}
-          </svg>
-
-          {/* Center Readout */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center pointer-events-none">
-            <span className="text-sm font-medium text-[#5A6D54] mb-0.5">
-              {activeModeMeta.title}
-            </span>
-            <div
-              data-testid="pomodoro-clock"
-              className="text-[44px] leading-none font-bold tracking-tight text-[#4E6448] tabular-nums"
-            >
-              {formatMs(remainingMs)}
-            </div>
-            {pomodoro.activeTaskTitle ? (
-              <span className="mt-2 max-w-[160px] truncate rounded-full bg-[#F6FAF3]/95 border border-[#DCE5D7] px-2.5 py-0.5 text-[10px] font-medium text-[#6A726A]">
-                {pomodoro.activeTaskTitle}
-              </span>
-            ) : null}
-          </div>
-        </div>
+            );
+          })}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill="#FAFBF7"
+            stroke="#E4EBE0"
+            strokeWidth={5}
+          />
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill="none"
+            stroke="#4A6143"
+            strokeWidth={5}
+            strokeLinecap="round"
+            strokeDasharray={`${dash.toFixed(1)} ${circ.toFixed(1)}`}
+            transform={`rotate(-90 ${cx} ${cy})`}
+          />
+          <text
+            data-testid="pomodoro-clock"
+            x={cx}
+            y={cy + 3}
+            textAnchor="middle"
+            fontFamily="Newsreader, Georgia, serif"
+            fontSize="33"
+            fill="#1C221A"
+          >
+            {formatMs(remainingMs)}
+          </text>
+          <text
+            x={cx}
+            y={cy + 20}
+            textAnchor="middle"
+            fontFamily="JetBrains Mono, monospace"
+            fontSize="8"
+            fill="#4A6143"
+          >
+            {subLabel}
+          </text>
+        </svg>
       </div>
 
-      {/* Primary Pill Control Row (Pause/Start + Mute Sound + Reset) */}
-      <div className="flex items-center justify-center gap-2.5">
+      {/* Tactile Pill Controls */}
+      <div className="flex items-center gap-2 mt-2.5">
         {pomodoro.isRunning ? (
           <button
             type="button"
@@ -292,9 +262,9 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               haptic.press();
               pausePomodoro();
             }}
-            className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
+            className="cursor-pointer px-5 py-1.5 rounded-full text-xs font-semibold bg-[#21261E] hover:bg-[#33402E] text-white inline-flex items-center gap-1.5 transition"
           >
-            <Pause className="h-4 w-4" />
+            <Pause className="h-3.5 w-3.5" />
             Pause
           </button>
         ) : (
@@ -304,122 +274,95 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
               haptic.start();
               void startPomodoro();
             }}
-            className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.97]"
+            className="cursor-pointer px-5 py-1.5 rounded-full text-xs font-semibold bg-[#21261E] hover:bg-[#33402E] text-white inline-flex items-center gap-1.5 transition"
           >
-            <Play className="h-4 w-4 fill-current" />
-            Start
+            <Play className="h-3.5 w-3.5 fill-current" />
+            Start Focus
           </button>
         )}
 
         <button
           type="button"
-          aria-label={soundEnabled ? "Mute alarm sound" : "Enable alarm sound"}
-          title={soundEnabled ? "Alarm chime ON" : "Alarm chime muted"}
-          onClick={() => {
-            haptic.tap();
-            setSoundEnabled((s) => !s);
-          }}
-          className={`h-10 w-10 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
-            soundEnabled
-              ? "bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#4A5E42]"
-              : "bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#8B9787]"
-          }`}
-        >
-          {soundEnabled ? (
-            <Volume2 className="h-4 w-4" />
-          ) : (
-            <VolumeX className="h-4 w-4" />
-          )}
-        </button>
-
-        <button
-          type="button"
           aria-label="Reset timer"
-          title="Stop & Reset timer"
           onClick={() => {
             haptic.rigid();
             resetPomodoro();
           }}
-          className="h-10 w-10 rounded-full bg-[#F0F6EC] hover:bg-[#E9F2E4] text-[#4A5E42] inline-flex items-center justify-center cursor-pointer transition-colors"
+          className="cursor-pointer h-8 w-8 rounded-full bg-[#FAFBF7] hover:bg-[#EFF4EA] border border-[#DCE4D5] text-[#4C5848] inline-flex items-center justify-center transition"
+          title="Reset"
         >
-          <span className="h-5 w-5 rounded-full border-[1.75px] border-[#4A5E42] inline-flex items-center justify-center">
-            <Square className="h-2 w-2 fill-current" />
-          </span>
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          aria-label={soundEnabled ? "Mute chime" : "Enable chime"}
+          onClick={() => {
+            haptic.tap();
+            setSoundEnabled((s) => !s);
+          }}
+          className="cursor-pointer h-8 w-8 rounded-full bg-[#FAFBF7] hover:bg-[#EFF4EA] border border-[#DCE4D5] text-[#4C5848] inline-flex items-center justify-center transition"
+          title={soundEnabled ? "Alarm chime ON" : "Alarm chime muted"}
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-3.5 w-3.5" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5 text-[#8B9787]" />
+          )}
         </button>
       </div>
 
-      {/* Bottom Row: Configure · Log · Todo */}
-      <div className="flex items-center justify-center gap-2 pt-0.5">
+      {/* Subtle Secondary Row */}
+      <div className="flex items-center justify-center gap-1.5 mt-3 pt-2.5 border-t border-[#F0F3ED] w-full">
         <button
           type="button"
           onClick={() => {
             haptic.tap();
             setActivePanel((p) => (p === "configure" ? "none" : "configure"));
           }}
-          className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`cursor-pointer rounded-full px-2.5 py-1 text-[10.5px] font-medium inline-flex items-center gap-1 transition ${
             activePanel === "configure"
-              ? "border-[#4D6943] bg-[#E9F3E4] text-[#4D6943]"
-              : "border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A]"
+              ? "bg-[#EFF4EA] text-[#354B2F]"
+              : "text-[#616C5D] hover:bg-[#F5F8F2]"
           }`}
         >
-          <Settings className="h-3.5 w-3.5" />
+          <Settings className="h-3 w-3" />
           Configure
         </button>
-
         <button
           type="button"
           onClick={() => {
             haptic.tap();
             setActivePanel((p) => (p === "log" ? "none" : "log"));
           }}
-          className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`cursor-pointer rounded-full px-2.5 py-1 text-[10.5px] font-medium inline-flex items-center gap-1 transition ${
             activePanel === "log"
-              ? "border-[#4D6943] bg-[#E9F3E4] text-[#4D6943]"
-              : "border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A]"
+              ? "bg-[#EFF4EA] text-[#354B2F]"
+              : "text-[#616C5D] hover:bg-[#F5F8F2]"
           }`}
         >
-          <SquarePen className="h-3.5 w-3.5" />
-          Log
+          <SquarePen className="h-3 w-3" />
+          Log ({completedLog.length})
         </button>
-
         <button
           type="button"
           onClick={() => {
             haptic.tap();
             onOpenTodo?.();
           }}
-          className="cursor-pointer rounded-lg border border-[#E0E5DD] bg-white hover:bg-[#F5F9F2] text-[#1B251A] px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          className="cursor-pointer rounded-full px-2.5 py-1 text-[10.5px] font-medium text-[#616C5D] hover:bg-[#F5F8F2] inline-flex items-center gap-1 transition"
         >
-          <CheckSquare className="h-3.5 w-3.5" />
+          <CheckSquare className="h-3 w-3" />
           Todo
         </button>
       </div>
 
       {/* Inline Configure Panel */}
       {activePanel === "configure" ? (
-        <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3 space-y-2.5 text-xs">
-          <div className="grid grid-cols-3 gap-1">
-            {MODE_TABS.map((tab) => (
-              <button
-                key={tab.mode}
-                type="button"
-                onClick={() => {
-                  haptic.tap();
-                  switchPomodoroMode(tab.mode, tab.mins);
-                }}
-                className={`cursor-pointer rounded-md py-1 text-[11px] font-medium transition-colors ${
-                  pomodoro.mode === tab.mode
-                    ? "bg-[#1B251A] text-white"
-                    : "bg-white border border-[#DFE5DA] text-[#667263] hover:text-[#1B251A]"
-                }`}
-              >
-                {tab.label} ({tab.mins}m)
-              </button>
-            ))}
-          </div>
+        <div className="w-full mt-2.5 rounded-xl border border-[#E2E9DC] bg-[#FAFBF7] p-2.5 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[11px] font-medium text-[#667263]">
-              Focus length:
+            <span className="text-[11px] font-medium text-[#5F695B]">
+              Focus length
             </span>
             <div className="flex items-center gap-1">
               {FOCUS_PRESETS.map((mins) => (
@@ -430,10 +373,10 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
                     haptic.tap();
                     switchPomodoroMode("focus", mins);
                   }}
-                  className={`cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${
+                  className={`cursor-pointer rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium ${
                     pomodoro.mode === "focus" && pomodoro.durationMinutes === mins
-                      ? "bg-[#4D6943] text-white"
-                      : "bg-white border border-[#DFE5DA] text-[#1B251A] hover:bg-[#E9F3E4]"
+                      ? "bg-[#4A6143] text-white"
+                      : "bg-white border border-[#DCE4D5] text-[#1C221A] hover:bg-[#EFF4EA]"
                   }`}
                 >
                   {mins}m
@@ -446,25 +389,19 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
 
       {/* Inline Log Panel */}
       {activePanel === "log" ? (
-        <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#1B251A]">
-            <span>Completed Sessions</span>
-            <span className="font-mono text-[#4D6943]">
-              {completedLog.length}
-            </span>
-          </div>
+        <div className="w-full mt-2.5 rounded-xl border border-[#E2E9DC] bg-[#FAFBF7] p-2.5 space-y-1.5 text-xs">
           {completedLog.length === 0 ? (
-            <p className="text-[11px] text-[#667263]">
-              Completed timers appear here when a session finishes.
+            <p className="text-[11px] text-[#667263] text-center">
+              Completed sessions appear here.
             </p>
           ) : (
             <ul className="space-y-1">
               {completedLog.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex items-center justify-between rounded-md bg-white border border-[#DFE5DA] px-2 py-1 text-[11px]"
+                  className="flex items-center justify-between rounded-lg bg-white border border-[#E2E9DC] px-2.5 py-1 text-[11px]"
                 >
-                  <span className="capitalize font-medium text-[#1B251A]">
+                  <span className="capitalize font-medium text-[#1C221A]">
                     {entry.mode.replace("_", " ")} · {entry.minutes}m
                   </span>
                   <span className="font-mono text-[10px] text-[#667263]">

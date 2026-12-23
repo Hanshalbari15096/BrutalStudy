@@ -223,50 +223,46 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
   return (
     <section
       aria-label="OpenCode Agent Models"
-      className="brutal-card bg-white p-3.5 space-y-3"
+      className="rounded-[20px] bg-white border border-[#E4E9DF] p-4 space-y-3 shadow-[0_1px_2px_rgba(33,38,30,0.03),0_10px_28px_-18px_rgba(33,38,30,0.12)]"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="h-6 w-6 rounded-lg bg-[#EEF5E9] text-[#4D6943] inline-flex items-center justify-center shrink-0">
-            <Terminal className="h-3.5 w-3.5" />
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECEFE9]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="h-8 w-8 rounded-xl bg-[#EFF4EA] border border-[#D4E0CC] text-[#354B2F] font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">
+            &gt;_
           </span>
           <div className="min-w-0">
-            <h3 className="font-display font-bold text-xs tracking-tight text-[#1B251A] truncate">
+            <h3 className="text-xs font-semibold tracking-tight text-[#1C221A] truncate">
               OpenCode Models
             </h3>
-            <p className="font-mono text-[9px] text-[#8D938C] truncate">
+            <p className="flex items-center gap-1.5 font-mono text-[9.5px] text-[#647060] truncate">
+              <span
+                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                  opencodeInstalled && opencodeModels.length > 0
+                    ? "bg-[#4A6143] breathe-dot"
+                    : "bg-[#A5ADA2]"
+                }`}
+              />
               {opencodeServiceUrl
                 ? `Daemon ${opencodeServiceUrl.replace(/^https?:\/\//, "")}`
-                : "DeepSeek · Muse · Local Agent"}
+                : opencodeInstalled
+                  ? `v${(opencodeVersion ?? "ready").replace(/^opencode\s+/i, "")}`
+                  : "Offline"}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span
-            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
-              opencodeInstalled && opencodeModels.length > 0
-                ? "bg-[#EEF5E9] text-[#5E7257]"
-                : "bg-[#F2F2F2] text-[#8B908C]"
-            }`}
-            title={
-              opencodeVersion
-                ? `Installed OpenCode ${opencodeVersion} (${opencodeModels.length} models)`
-                : "OpenCode CLI status"
-            }
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              setPickerOpen((prev) => !prev);
+            }}
+            className="cursor-pointer rounded-full border border-[#DCE4D5] bg-[#FAFBF7] hover:bg-[#EFF4EA] px-2.5 py-1 text-[10.5px] font-medium text-[#2C3629] transition"
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                opencodeInstalled && opencodeModels.length > 0
-                  ? "bg-[#7E9775]"
-                  : "bg-[#A5ADA2]"
-              }`}
-            />
-            {opencodeInstalled
-              ? `${opencodeVersion ? opencodeVersion.replace(/^opencode\s+/i, "") : "READY"}`
-              : "OFFLINE"}
-          </span>
+            {pickerOpen ? "Close" : `+ Browse ${opencodeModels.length}`}
+          </button>
 
           <button
             type="button"
@@ -276,7 +272,7 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
               void fetchOpenCodeModels({ refresh: true });
             }}
             disabled={opencodeLoading}
-            className="rounded-md border border-[#DFE5DA] bg-[#FEFEFE] hover:bg-[#F5F9F2] p-1 text-[#7B857C] hover:text-[#1B251A] cursor-pointer disabled:opacity-50"
+            className="rounded-full border border-[#DCE4D5] bg-[#FAFBF7] hover:bg-[#EFF4EA] p-1 text-[#647060] hover:text-[#1C221A] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3 w-3 ${opencodeLoading ? "animate-spin" : ""}`}
@@ -292,68 +288,67 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
         </div>
       ) : null}
 
-      {/* Connected Models Chips */}
+      {/* Connected Models Patchbay Rows */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5E6A60]">
-            Connected ({opencodeConnectedIds.length})
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              haptic.tap();
-              setPickerOpen((prev) => !prev);
-            }}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0E5DD] bg-[#FEFEFE] hover:bg-[#EEF5E9] hover:text-[#4D6943] px-2 py-0.5 font-mono text-[10px] font-medium text-[#3C473C] cursor-pointer transition-colors"
-          >
-            <Plus className="h-3 w-3" />
-            {pickerOpen ? "Close" : `Connect (${opencodeModels.length})`}
-          </button>
-        </div>
-
         {opencodeConnectedIds.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[#DFE5DA] bg-[#F5F9F2] px-2.5 py-2 text-[11px] text-[#667263]">
+          <p className="rounded-xl border border-dashed border-[#D6E0CF] bg-[#FAFBF7] px-3 py-2.5 text-[11px] text-[#647060]">
             No OpenCode models pinned yet. Click{" "}
-            <span className="font-semibold text-[#4D6943]">Connect</span> above to add DeepSeek, Muse, or any local OpenCode model.
+            <span className="font-semibold text-[#4A6143]">+ Browse</span> above to add DeepSeek, Muse, or local models.
           </p>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="divide-y divide-[#F0F3ED]">
             {opencodeConnectedIds.map((modelId) => {
-              const isSelectedInWidget = opencodeSelectedModelId === modelId;
-              const isSelectedInChat = selectedModel === `opencode:${modelId}`;
+              const isActive =
+                opencodeSelectedModelId === modelId ||
+                selectedModel === `opencode:${modelId}`;
+              const isFree = modelId.toLowerCase().includes("free");
               return (
                 <div
                   key={modelId}
-                  className={`group inline-flex items-center gap-1 rounded-lg border pl-2 pr-1 py-1 text-[11px] font-medium transition-colors ${
-                    isSelectedInChat
-                      ? "border-[#4C6646] bg-[#4C6646] text-[#F5FBF2]"
-                      : isSelectedInWidget
-                        ? "border-[#7E9775] bg-[#7E9775] text-[#F5FBF2]"
-                        : "border-[#DFE5DA] bg-[#E9F3E5] text-[#4B5948] hover:bg-[#E2EEDD]"
-                  }`}
+                  className="py-1.5 flex items-center justify-between gap-2 group"
                 >
                   <button
                     type="button"
-                    title={`${modelId} — Click to activate for AI agent tasks`}
+                    title={`${modelId} — Click to activate`}
                     onClick={() => setOpenCodeSelectedModel(modelId, true)}
-                    className="inline-flex items-center gap-1 cursor-pointer text-left"
+                    className="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
                   >
-                    <Cpu className="h-3 w-3 shrink-0 opacity-80" />
-                    <span className="truncate max-w-[140px]">
+                    <span
+                      className={`h-3.5 w-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        isActive ? "border-[#4A6143]" : "border-[#CBD5C5]"
+                      }`}
+                    >
+                      {isActive ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#4A6143]" />
+                      ) : null}
+                    </span>
+                    <span
+                      className={`text-xs truncate ${
+                        isActive
+                          ? "text-[#1C221A] font-semibold"
+                          : "text-[#4F5A4B] font-medium"
+                      }`}
+                    >
                       {formatShortModelName(modelId)}
                     </span>
+                    <span
+                      className={`text-[9.5px] px-1.5 py-0.5 rounded-full shrink-0 ${
+                        isFree
+                          ? "bg-[#EFF4EA] text-[#354B2F]"
+                          : "bg-[#F4F6F2] text-[#687364]"
+                      }`}
+                    >
+                      {isFree ? "Free" : "Route"}
+                    </span>
                   </button>
+
                   <button
                     type="button"
                     aria-label={`Disconnect ${modelId}`}
                     onClick={() => disconnectOpenCodeModel(modelId)}
-                    className={`rounded p-0.5 cursor-pointer opacity-70 hover:opacity-100 ${
-                      isSelectedInChat || isSelectedInWidget
-                        ? "hover:bg-white/15 text-white"
-                        : "hover:bg-black/5 text-[#667263]"
-                    }`}
+                    className="cursor-pointer rounded p-0.5 text-[#A0AB9B] hover:text-[#8E3B3B] transition-colors shrink-0"
                   >
-                    <X className="h-2.5 w-2.5" />
+                    <X className="h-3 w-3" />
                   </button>
                 </div>
               );
@@ -491,24 +486,24 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 p-1 rounded-full bg-[#F6F8F3] border border-[#DCE4D5]">
           <input
             type="text"
             value={taskPrompt}
             onChange={(e) => setTaskPrompt(e.target.value)}
             placeholder={
               opencodeSelectedModelId
-                ? `Run agent task on ${formatShortModelName(opencodeSelectedModelId)}...`
-                : "Connect DeepSeek or Muse above..."
+                ? `Run task on ${formatShortModelName(opencodeSelectedModelId)}…`
+                : "Connect a model above…"
             }
             disabled={!opencodeSelectedModelId || isRunningTask}
-            className="brutal-input flex-1 min-w-0 bg-white px-2.5 py-1.5 text-[11px] text-[#364137] placeholder:text-[#A1AAA1]"
+            className="flex-1 min-w-0 bg-transparent px-3 py-1 text-[11px] text-[#1C221A] placeholder:text-[#8E9A8A] outline-none"
           />
           {isRunningTask ? (
             <button
               type="button"
               onClick={handleCancelTask}
-              className="shrink-0 brutal-btn cursor-pointer bg-[#1B251A] text-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1"
+              className="shrink-0 cursor-pointer rounded-full bg-[#1B251A] text-white px-3.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1"
             >
               <Loader2 className="h-3 w-3 animate-spin" />
               Stop
@@ -517,10 +512,9 @@ export function OpenCodeWidget({ onSendOutputToChat }: OpenCodeWidgetProps) {
             <button
               type="submit"
               disabled={!taskPrompt.trim() || !opencodeSelectedModelId}
-              className="shrink-0 brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-[#F5FBF2] border-[#4D6943] px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 disabled:opacity-60"
+              className="shrink-0 cursor-pointer rounded-full bg-[#21261E] hover:bg-[#33402E] text-white px-3.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-50 transition"
             >
-              <Play className="h-3 w-3" />
-              Run
+              Run ↵
             </button>
           )}
         </div>

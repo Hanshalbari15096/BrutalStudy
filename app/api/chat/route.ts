@@ -27,7 +27,7 @@ import {
   rateLimitHeaders,
 } from "@/lib/rateLimit";
 
-export const maxDuration = 30;
+export const maxDuration = 120;
 
 type ChatRequestBody = {
   id?: string;

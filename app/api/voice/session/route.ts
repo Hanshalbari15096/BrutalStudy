@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     preferredLanguage?: string;
     omniBaseUrl?: string | null;
     omniApiKey?: string | null;
+    forceGeminiLive?: boolean;
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -37,23 +38,25 @@ export async function POST(req: Request) {
     // allow empty JSON body
   }
 
-  // Strict routing rule: rely on Gemini API key IF AND ONLY IF no OmniRoute is present.
-  const omniCheck = await isOmniRoutePresent({
-    baseUrl: body.omniBaseUrl,
-    apiKey: body.omniApiKey,
-  });
-  if (omniCheck.present) {
-    return session.attachCookie(
-      NextResponse.json(
-        {
-          useOmniRoute: true,
-          providerUsed: "omniroute",
-          message:
-            "OmniRoute is active — Voice Tutor is using OmniRoute instead of your Gemini key.",
-        },
-        { status: 200, headers: rateLimitHeaders(rl) }
-      )
-    );
+  // Prefer direct Gemini 3.8 Live WebSocket when explicitly requested (e.g. Live tab in Voice Chamber)
+  if (!body.forceGeminiLive) {
+    const omniCheck = await isOmniRoutePresent({
+      baseUrl: body.omniBaseUrl,
+      apiKey: body.omniApiKey,
+    });
+    if (omniCheck.present) {
+      return session.attachCookie(
+        NextResponse.json(
+          {
+            useOmniRoute: true,
+            providerUsed: "omniroute",
+            message:
+              "OmniRoute is active — Voice Tutor is using OmniRoute instead of your Gemini key.",
+          },
+          { status: 200, headers: rateLimitHeaders(rl) }
+        )
+      );
+    }
   }
 
   const apiKey =
@@ -118,8 +121,8 @@ export async function POST(req: Request) {
     const token = await ai.authTokens.create({
       config: {
         uses: 1,
-        expireTime: new Date(Date.now() + 15 * 60_000).toISOString(),
-        newSessionExpireTime: new Date(Date.now() + 60_000).toISOString(),
+        expireTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+        newSessionExpireTime: new Date(Date.now() + 10 * 60_000).toISOString(),
         liveConnectConstraints: {
           model: liveModel,
           config: {
@@ -205,7 +208,7 @@ export async function POST(req: Request) {
           apiVersion: "v1alpha",
           preferredLanguage,
           providerUsed: "gemini",
-          expiresInSeconds: 60,
+          expiresInSeconds: 600,
         },
         { headers: rateLimitHeaders(rl) }
       )

@@ -22,6 +22,7 @@ export interface DuplexEngineCallbacks {
   onStateChange: (state: DuplexState) => void;
   onTranscript: (entry: VoiceTranscriptEntry) => void;
   onTurnComplete?: () => void;
+  onAssistantAudio?: (pcm24k: Float32Array) => void;
   onToolCall: (name: string, args: Record<string, unknown>) => Promise<void> | void;
   onUseOmniRoute?: (message: string) => void;
   onProviderResolved?: (provider: "omniroute" | "gemini") => void;
@@ -63,6 +64,7 @@ export class VoiceDuplexEngine {
   private workletNode: AudioWorkletNode | null = null;
   private activeSources = new Set<AudioBufferSourceNode>();
   private nextPlayTime = 0;
+  private turnAudioChunks: Float32Array[] = [];
   private isAssistantSpeaking = false;
   private playbackStartedAt = 0;
   private speechFrameStreak = 0;
@@ -150,6 +152,7 @@ export class VoiceDuplexEngine {
 
     const float32 = base64ToFloat32Pcm(base64Pcm);
     if (float32.length === 0) return;
+    this.turnAudioChunks.push(float32);
 
     const buffer = this.playbackCtx.createBuffer(1, float32.length, 24000);
     buffer.copyToChannel(new Float32Array(float32), 0);
@@ -219,6 +222,17 @@ export class VoiceDuplexEngine {
     }
 
     if (content?.turnComplete) {
+      if (this.turnAudioChunks.length > 0) {
+        const total = this.turnAudioChunks.reduce((sum, c) => sum + c.length, 0);
+        const merged = new Float32Array(total);
+        let offset = 0;
+        for (const chunk of this.turnAudioChunks) {
+          merged.set(chunk, offset);
+          offset += chunk.length;
+        }
+        this.turnAudioChunks = [];
+        this.callbacks.onAssistantAudio?.(merged);
+      }
       this.callbacks.onTurnComplete?.();
     }
 
@@ -268,6 +282,7 @@ export class VoiceDuplexEngine {
         body: JSON.stringify({
           chatId: params.chatId,
           preferredLanguage: params.preferredLanguage,
+          forceGeminiLive: true,
         }),
       });
 

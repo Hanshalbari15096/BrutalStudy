@@ -803,8 +803,8 @@ export function VisualFlashcardStudio({
                 {/* VIEW 1: DECKS GRID (Screenshot #1) */}
                 {view === "decks" ? (
                   <div className="flex-1 flex flex-col min-h-0">
-                    {/* Subject Tabs */}
-                    <div className="flex items-center border-b border-[#EEF3E9] px-2 bg-white shrink-0">
+                    {/* Pill Subject Filter Tabs */}
+                    <div className="flex items-center gap-1.5 border-b border-[#EAEFE6] px-5 py-3 bg-[#FAFBF7] shrink-0 flex-wrap">
                       {(["All", "Phy", "Chem", "Math", "Other"] as const).map((tab) => {
                         const active = subjectTab === tab;
                         return (
@@ -812,14 +812,13 @@ export function VisualFlashcardStudio({
                             key={tab}
                             type="button"
                             onClick={() => setSubjectTab(tab)}
-                            className={`flex-1 py-2.5 text-sm font-semibold relative cursor-pointer transition-colors ${
-                              active ? "text-[#4D6943]" : "text-[#667263] hover:text-[#1B251A]"
+                            className={`px-3.5 py-1 rounded-full text-xs font-medium cursor-pointer transition ${
+                              active
+                                ? "bg-[#4A6143] text-white"
+                                : "bg-white text-[#546050] border border-[#E0E7DA] hover:bg-[#EFF4EA]"
                             }`}
                           >
                             {tab}
-                            {active ? (
-                              <span className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#4D6943]" />
-                            ) : null}
                           </button>
                         );
                       })}
@@ -848,63 +847,79 @@ export function VisualFlashcardStudio({
                           </button>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
-                          {decks.map((deck) => {
-                            const theme = COLOR_THEMES[deck.accentColor] ?? COLOR_THEMES.blue;
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                          {decks.map((deck, idx) => {
+                            const isAmber = deck.isSample || idx % 2 === 1;
+                            const masteredCount = deck.cards.filter(
+                              (c) => c.status === "memorized"
+                            ).length;
+                            const pct =
+                              deck.cards.length > 0
+                                ? Math.round((masteredCount / deck.cards.length) * 100)
+                                : 0;
+                            const barColor = isAmber ? "#9E6221" : "#4A6143";
                             return (
-                              <div key={deck.chapter} className="relative">
-                                {/* Top Pill Badge */}
-                                <span
-                                  className={`absolute -top-1.5 left-6 z-10 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase ${
-                                    deck.isSample
-                                      ? "bg-[#DCFCE7] text-[#15803D]"
-                                      : "bg-[#E9F3E4] text-[#4D6943]"
+                              <button
+                                key={deck.chapter}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedChapter(deck.chapter);
+                                  setFilterTab("all");
+                                  setView("chapter");
+                                }}
+                                className="relative group text-left cursor-pointer transition-transform duration-200 hover:-translate-y-1"
+                              >
+                                {/* Layered back stack */}
+                                <div
+                                  className={`absolute inset-x-1.5 top-2 -bottom-1.5 rounded-2xl border border-[#21261E]/10 ${
+                                    isAmber ? "bg-[#F4E6CE]" : "bg-[#E3ECD9]"
+                                  }`}
+                                />
+                                {/* Front botanical index card */}
+                                <div
+                                  className={`relative z-10 rounded-2xl p-4 bg-white border min-h-[158px] flex flex-col justify-between shadow-xs ${
+                                    isAmber ? "border-[#E6CFA8]" : "border-[#CCD9C2]"
                                   }`}
                                 >
-                                  {deck.isSample ? "SAMPLE" : "MADE"}
-                                </span>
-
-                                <StackedCardFrame
-                                  color={deck.accentColor}
-                                  onClick={() => {
-                                    setSelectedChapter(deck.chapter);
-                                    setFilterTab("all");
-                                    setView("chapter");
-                                    haptic.tap();
-                                  }}
-                                >
-                                  <div className="relative p-3.5 h-[146px] flex flex-col justify-between overflow-hidden">
-                                    <div>
-                                      <h3 className="font-display font-bold text-[15px] text-[#1B251A] leading-snug line-clamp-2">
-                                        {deck.chapter}
-                                      </h3>
-                                      <p className="text-xs text-[#667263] mt-1">
-                                        {deck.topicCount}{" "}
-                                        {deck.topicCount === 1 ? "Topic" : "Topics"}
-                                      </p>
+                                  <div>
+                                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                                      <span
+                                        className={`font-mono text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase ${
+                                          isAmber
+                                            ? "bg-[#FCF5EA] text-[#8C5319]"
+                                            : "bg-[#EFF4EA] text-[#354B2F]"
+                                        }`}
+                                      >
+                                        {deck.isSample ? "SAMPLE" : "MADE"}
+                                      </span>
+                                      <span className="font-mono text-[10px] text-[#647060]">
+                                        {deck.cards.length} cards
+                                      </span>
                                     </div>
+                                    <h3 className="font-serif-studio text-xl text-[#1C221A] leading-tight line-clamp-2">
+                                      {deck.chapter}
+                                    </h3>
+                                  </div>
 
-                                    {/* Faint corner watermark doodle */}
-                                    <div
-                                      className="absolute -right-2 -bottom-2 text-[62px] font-bold leading-none select-none pointer-events-none opacity-65"
-                                      style={{ color: theme.watermark }}
-                                    >
-                                      {deck.subjectTab === "Phy"
-                                        ? "Φ"
-                                        : deck.subjectTab === "Chem"
-                                          ? "⌬"
-                                          : deck.subjectTab === "Math"
-                                            ? "f(x)"
-                                            : "★"}
+                                  <div className="mt-4">
+                                    <div className="flex justify-between font-mono text-[9.5px] text-[#647060] mb-1">
+                                      <span>
+                                        {masteredCount}/{deck.cards.length} mastered
+                                      </span>
+                                      <span>{pct}%</span>
                                     </div>
-
-                                    <div className="relative z-10 flex items-center gap-1 text-xs font-semibold text-[#667263]">
-                                      <Layers className="h-3.5 w-3.5" />
-                                      <span>{deck.cards.length}</span>
+                                    <div className="h-1.5 rounded-full bg-[#EFF2EC] overflow-hidden">
+                                      <div
+                                        className="h-full rounded-full transition-all"
+                                        style={{
+                                          width: `${pct}%`,
+                                          backgroundColor: barColor,
+                                        }}
+                                      />
                                     </div>
                                   </div>
-                                </StackedCardFrame>
-                              </div>
+                                </div>
+                              </button>
                             );
                           })}
 
@@ -912,16 +927,16 @@ export function VisualFlashcardStudio({
                           <button
                             type="button"
                             onClick={() => setView("create")}
-                            className="h-[160px] rounded-2xl border-2 border-dashed border-[#D5DED2] bg-[#F5F9F2] hover:bg-[#E9F3E4]/40 hover:border-[#4D6943]/40 transition-colors flex flex-col items-center justify-center gap-1.5 text-[#4D6943] cursor-pointer p-3"
+                            className="min-h-[158px] rounded-2xl border border-dashed border-[#C7D6BE] bg-[#FAFBF7] hover:bg-[#EFF4EA] transition-colors flex flex-col items-center justify-center gap-1.5 text-[#1C221A] cursor-pointer p-4"
                           >
-                            <div className="h-9 w-9 rounded-full bg-[#E9F3E4] flex items-center justify-center">
-                              <Plus className="h-5 w-5" />
+                            <div className="h-9 w-9 rounded-full bg-white border border-[#D4E0CC] flex items-center justify-center text-[#4A6143] shadow-xs">
+                              <Plus className="h-4 w-4" />
                             </div>
-                            <span className="text-xs font-bold text-center">
-                              Make from Notes
+                            <span className="text-xs font-semibold text-center">
+                              New Deck from Notes
                             </span>
-                            <span className="text-[10px] text-[#667263] text-center">
-                              Photo · PDF · Text
+                            <span className="text-[10.5px] text-[#647060] text-center">
+                              Handwritten photo · PDF · Text
                             </span>
                           </button>
                         </div>
@@ -1208,29 +1223,110 @@ export function VisualFlashcardStudio({
                         </div>
                       )}
 
-                      {/* Subject & Title (optional) 2-column row */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {/* Visual Fanned Deck Size Preview */}
+                      <div className="rounded-2xl bg-[#F4F7F0] border border-[#E0E8D9] py-5 px-4 flex flex-col items-center justify-center">
+                        <div className="relative h-16 w-40 flex items-center justify-center">
+                          {Array.from(
+                            { length: cardCount === "auto" ? 4 : Number(cardCount) },
+                            (_, i) => {
+                              const total = cardCount === "auto" ? 4 : Number(cardCount);
+                              const mid = (total - 1) / 2;
+                              const rot = (i - mid) * 7;
+                              const tx = (i - mid) * 14;
+                              const isWarm = i % 2 === 1;
+                              return (
+                                <div
+                                  key={i}
+                                  className="transition-all duration-200"
+                                  style={{
+                                    position: "absolute",
+                                    width: "46px",
+                                    height: "58px",
+                                    borderRadius: "8px",
+                                    backgroundColor: isWarm ? "#FCF5EA" : "#FFFFFF",
+                                    border: `1.5px solid ${isWarm ? "#E8D2B2" : "#CCD9C2"}`,
+                                    transform: `translateX(${tx}px) rotate(${rot}deg)`,
+                                    boxShadow: "0 4px 10px -4px rgba(33,38,30,0.18)",
+                                  }}
+                                />
+                              );
+                            }
+                          )}
+                        </div>
+                        <div className="font-mono text-[10.5px] text-[#4A6143] mt-3">
+                          {cardCount === "auto"
+                            ? "AI selects optimal card count"
+                            : `Generating ${cardCount} crisp revision cards`}
+                        </div>
+                      </div>
+
+                      {/* Deck Size Pill Selector */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#1C221A]">
+                          Deck Size
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { id: "auto", label: "Auto" },
+                              { id: "2", label: "2 Cards" },
+                              { id: "4", label: "4 Cards" },
+                              { id: "6", label: "6 Cards" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setAfterMode("customize");
+                                setCardCount(opt.id);
+                              }}
+                              className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                                cardCount === opt.id
+                                  ? "bg-[#4A6143] text-white"
+                                  : "bg-[#F5F7F2] text-[#546050] hover:bg-[#E7EFE1]"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Custom Subject Chips + Optional Title */}
+                      <div className="space-y-2.5">
                         <div>
-                          <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
+                          <span className="block text-xs font-semibold text-[#1C221A] mb-1.5">
                             Subject
-                          </label>
-                          <select
-                            value={noteSubject}
-                            onChange={(e) => setNoteSubject(e.target.value)}
-                            className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#1B251A]"
-                          >
-                            <option value="Auto">Work it out from my notes</option>
-                            <option value="Phy">Physics (Phy)</option>
-                            <option value="Chem">Chemistry (Chem)</option>
-                            <option value="Math">Mathematics (Math)</option>
-                            <option value="Bio">Biology (Bio)</option>
-                            <option value="CS">Computer Science (CS)</option>
-                            <option value="Other">Other</option>
-                          </select>
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              { value: "Auto", label: "Auto-detect" },
+                              { value: "Phy", label: "Physics" },
+                              { value: "Chem", label: "Chemistry" },
+                              { value: "Math", label: "Math" },
+                              { value: "Bio", label: "Biology" },
+                              { value: "CS", label: "CS / AI" },
+                              { value: "Other", label: "Other" },
+                            ].map((s) => (
+                              <button
+                                key={s.value}
+                                type="button"
+                                onClick={() => setNoteSubject(s.value)}
+                                className={`cursor-pointer px-3 py-1 rounded-full text-[11px] font-medium transition ${
+                                  noteSubject === s.value
+                                    ? "bg-[#EFF4EA] text-[#2F4628] border border-[#BBD0AF]"
+                                    : "bg-white text-[#5F695B] border border-[#E2E8DC] hover:bg-[#F5F8F2]"
+                                }`}
+                              >
+                                {s.label}
+                              </button>
+                            ))}
+                          </div>
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
+                          <label className="block text-xs font-semibold text-[#1C221A] mb-1.5">
                             Title{" "}
                             <span className="font-normal text-[#667263]">
                               (optional)
@@ -1241,115 +1337,8 @@ export function VisualFlashcardStudio({
                             value={noteChapter}
                             onChange={(e) => setNoteChapter(e.target.value)}
                             placeholder="e.g. Lecture 12: Electrostatics"
-                            className="brutal-input w-full px-3 py-2.5 text-sm text-[#1B251A]"
+                            className="w-full rounded-xl bg-white border border-[#E2E8DC] px-3.5 py-2 text-sm text-[#1C221A] outline-none focus:border-[#4A6143]"
                           />
-                        </div>
-                      </div>
-
-                      {/* Radio option cards */}
-                      <div className="space-y-2.5">
-                        <span className="block text-xs font-semibold text-[#1B251A]">
-                          After the notes are read
-                        </span>
-
-                        <div className="space-y-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setAfterMode("customize")}
-                            className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                              afterMode === "customize"
-                                ? "border-[#4D6943] bg-[#E9F3E4]/50"
-                                : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
-                            }`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <span
-                                className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                  afterMode === "customize"
-                                    ? "border-[#4D6943]"
-                                    : "border-[#ACB4B2]"
-                                }`}
-                              >
-                                {afterMode === "customize" ? (
-                                  <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
-                                ) : null}
-                              </span>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-[#1B251A]">
-                                  Choose how many flashcards to make
-                                </p>
-                                <p className="text-xs text-[#667263] mt-0.5">
-                                  Pick an exact card count before generating your handwritten deck.
-                                </p>
-
-                                {afterMode === "customize" ? (
-                                  <div
-                                    className="mt-3 flex flex-wrap items-center gap-1.5"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    {(
-                                      [
-                                        { id: "auto", label: "Auto" },
-                                        { id: "2", label: "2 Cards" },
-                                        { id: "4", label: "4 Cards" },
-                                        { id: "6", label: "6 Cards" },
-                                      ] as const
-                                    ).map((opt) => (
-                                      <span
-                                        key={opt.id}
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => setCardCount(opt.id)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter" || e.key === " ")
-                                            setCardCount(opt.id);
-                                        }}
-                                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
-                                          cardCount === opt.id
-                                            ? "bg-[#4D6943] text-white border-[#4D6943]"
-                                            : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
-                                        }`}
-                                      >
-                                        {opt.label}
-                                      </span>
-                                    ))}
-                                  </div>
-                                ) : null}
-                              </div>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setAfterMode("auto")}
-                            className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                              afterMode === "auto"
-                                ? "border-[#4D6943] bg-[#E9F3E4]/50"
-                                : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
-                            }`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <span
-                                className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                  afterMode === "auto"
-                                    ? "border-[#4D6943]"
-                                    : "border-[#ACB4B2]"
-                                }`}
-                              >
-                                {afterMode === "auto" ? (
-                                  <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
-                                ) : null}
-                              </span>
-                              <div>
-                                <p className="text-sm font-semibold text-[#1B251A]">
-                                  Make the flashcards straight away
-                                </p>
-                                <p className="text-xs text-[#667263] mt-0.5">
-                                  Auto-detect the best number of pastel visual cards from your notes.
-                                </p>
-                              </div>
-                            </div>
-                          </button>
                         </div>
                       </div>
 

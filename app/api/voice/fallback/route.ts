@@ -11,7 +11,7 @@ import { getOrCreateGuestSession } from "@/lib/auth/guestSession";
 import { isUuid } from "@/lib/db/repository";
 import { assembleContextForTurn } from "@/lib/memory/contextAssembler";
 
-export const maxDuration = 30;
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const session = await getOrCreateGuestSession();

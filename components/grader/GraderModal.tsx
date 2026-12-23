@@ -32,6 +32,48 @@ interface OcrPreview {
 const MAX_SCAN_PDF_PAGES = 6;
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif"];
 
+type RubricPresetKey = "academic" | "code" | "essay";
+
+const RUBRIC_PRESETS: Record<
+  RubricPresetKey,
+  {
+    label: string;
+    promptText: string;
+    weights: Array<{ label: string; pct: number; color: string }>;
+  }
+> = {
+  academic: {
+    label: "Academic",
+    promptText: "Correctness 40%, Clarity 25%, Depth & Reasoning 20%, Edge Cases 15%",
+    weights: [
+      { label: "Correctness", pct: 40, color: "#21261E" },
+      { label: "Clarity", pct: 25, color: "#4A6143" },
+      { label: "Depth", pct: 20, color: "#7D9973" },
+      { label: "Edge Cases", pct: 15, color: "#C9975A" },
+    ],
+  },
+  code: {
+    label: "Code",
+    promptText: "Correctness 50%, Time/Space Complexity 25%, Cleanliness 15%, Edge Cases 10%",
+    weights: [
+      { label: "Correctness", pct: 50, color: "#21261E" },
+      { label: "Complexity", pct: 25, color: "#4A6143" },
+      { label: "Cleanliness", pct: 15, color: "#7D9973" },
+      { label: "Edge Cases", pct: 10, color: "#C9975A" },
+    ],
+  },
+  essay: {
+    label: "Essay",
+    promptText: "Thesis 30%, Evidence 30%, Structure 25%, Tone & Clarity 15%",
+    weights: [
+      { label: "Thesis", pct: 30, color: "#21261E" },
+      { label: "Evidence", pct: 30, color: "#4A6143" },
+      { label: "Structure", pct: 25, color: "#7D9973" },
+      { label: "Tone", pct: 15, color: "#C9975A" },
+    ],
+  },
+};
+
 function isImageFile(file: File): boolean {
   if (file.type.startsWith("image/")) return true;
   const lower = file.name.toLowerCase();
@@ -101,6 +143,7 @@ export function GraderModal({
   const [title, setTitle] = useState("");
   const [submissionText, setSubmissionText] = useState("");
   const [rubricText, setRubricText] = useState("");
+  const [rubricPreset, setRubricPreset] = useState<RubricPresetKey>("academic");
   const [fileName, setFileName] = useState<string | null>(null);
   const [extractError, setExtractError] = useState<string | null>(null);
   const [ocrStatus, setOcrStatus] = useState<string | null>(null);
@@ -346,73 +389,58 @@ export function GraderModal({
                 : { opacity: 0, scale: 0.99, y: -4 }
             }
             transition={{ duration: 0.22, ease: MOTION_EASE_OUT }}
-            className="brutal-card w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+            className="w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden rounded-[22px] border border-[#DCE4D5] bg-white shadow-[0_28px_72px_-20px_rgba(25,30,22,0.34)]"
           >
-        <div className="border-b border-[#DFE5DA] bg-white px-4 py-3 flex items-center justify-between">
+        <div className="border-b border-[#EAEFE6] bg-[#FAFBF7] px-5 py-4 flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display font-bold text-sm tracking-tight text-[#1B251A]">
-              Assignment Grader · Upload, Scan, or Paste
+            <h2 className="font-serif-studio text-xl text-[#1C221A] leading-tight">
+              Grade Assignment
             </h2>
-            <p className="font-mono text-[11px] text-[#667263]">
-              Handwriting OCR for photos &amp; scanned PDFs, plus .txt, .md, and code files
+            <p className="text-[11px] text-[#647060]">
+              Handwriting OCR · PDF · Markdown · Code
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Close grader modal"
-            onClick={onClose}
-            className="rounded-lg border border-[#DFE5DA] bg-white p-1.5 text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTitle("ML Regularization Short Answer");
+                setSubmissionText(
+                  "Regularization adds a penalty term (L1 or L2) to the loss function to prevent overfitting and keep model weights bounded."
+                );
+                setRubricPreset("academic");
+                setRubricText(RUBRIC_PRESETS.academic.promptText);
+              }}
+              className="cursor-pointer px-3 py-1 rounded-full text-[11px] font-medium bg-white border border-[#D4DFCC] hover:bg-[#EFF4EA] text-[#354B2F] transition"
+            >
+              Load Sample
+            </button>
+            <button
+              type="button"
+              aria-label="Close grader modal"
+              onClick={onClose}
+              className="rounded-full border border-[#DCE4D5] bg-white p-1.5 text-[#667263] hover:text-[#1B251A] hover:bg-[#EFF4EA] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <form
           onSubmit={handleSubmit}
           onPaste={(e) => void handlePaste(e)}
-          className="p-4 space-y-3.5 overflow-y-auto bg-[#F5F9F2]"
+          className="p-5 space-y-4 overflow-y-auto bg-white"
         >
-          <div>
-            <label
-              htmlFor="grader-title"
-              className="block font-mono text-[11px] font-bold uppercase mb-1"
-            >
-              Assignment Title
-            </label>
-            <input
-              id="grader-title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. OS Deadlocks Essay / Binary Search Solution"
-              className="brutal-input w-full px-3 py-2 text-xs font-semibold"
-            />
-          </div>
+          <input
+            id="grader-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Title — e.g. OS Deadlocks Essay or Binary Search"
+            className="w-full text-xs bg-[#FAFBF7] border border-[#E2E8DC] rounded-xl px-3.5 py-2.5 outline-none focus:border-[#4A6143] text-[#1C221A] placeholder:text-[#8A9585]"
+          />
 
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-              <span className="font-mono text-[11px] font-bold uppercase text-[#1B251A]">
-                Upload Pages, Photos, or Docs
-              </span>
-              <div className="flex items-center gap-1.5">
-                {ocrStatus ? (
-                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 inline-flex items-center gap-1">
-                    {isExtracting ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <ScanText className="h-3 w-3" />
-                    )}
-                    {ocrStatus}
-                  </span>
-                ) : fileName ? (
-                  <span className="rounded-md font-mono text-[10px] font-semibold bg-[#E9F3E4] text-[#4D6943] px-2 py-0.5 inline-flex items-center gap-1">
-                    <FileText className="h-3 w-3" />
-                    {fileName}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-
+          <div className="space-y-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -430,43 +458,52 @@ export function GraderModal({
               className="hidden"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isExtracting}
-                className="brutal-btn cursor-pointer w-full bg-white hover:bg-[#F5F9F2] py-2 px-3 text-xs inline-flex items-center justify-center gap-2"
+                className="cursor-pointer flex-1 min-w-[200px] py-2.5 px-3.5 rounded-xl border border-dashed border-[#C7D6BE] bg-[#F7FAF4] hover:bg-[#EFF4EA] text-xs font-medium text-[#2F4628] inline-flex items-center justify-center gap-2 transition"
               >
                 {isExtracting ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#4D6943]" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4A6143]" />
                 ) : (
-                  <Upload className="h-4 w-4 text-[#4D6943]" strokeWidth={2.2} />
+                  <Upload className="h-3.5 w-3.5 text-[#4A6143]" />
                 )}
                 {isExtracting
-                  ? "Running Handwriting OCR..."
-                  : "Upload Handwritten Photos / PDF / Code"}
+                  ? "Running Handwriting OCR…"
+                  : "Upload Photos / PDF / Code"}
               </button>
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={isExtracting}
-                className="brutal-btn cursor-pointer bg-[#E9F3E4] hover:bg-[#E2EFDC] text-[#4D6943] border-[#4D6943]/25 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+                className="cursor-pointer py-2.5 px-3.5 rounded-xl bg-[#EFF4EA] hover:bg-[#E1EBD8] border border-[#CFDDC6] text-xs font-medium text-[#2F4628] inline-flex items-center gap-1.5 transition"
               >
-                <Camera className="h-4 w-4" strokeWidth={2.2} />
-                Take Photo
+                <Camera className="h-3.5 w-3.5" />
+                Scan Page
               </button>
             </div>
 
-            <p className="mt-1.5 font-mono text-[10px] text-[#667263]">
-              Tip: Select multiple notebook pages at once, paste a screenshot (Ctrl+V), or upload a scanned PDF.
-            </p>
+            {ocrStatus || fileName ? (
+              <div className="flex items-center gap-2">
+                <span className="rounded-full font-mono text-[10px] font-medium bg-[#EFF4EA] text-[#3C5236] border border-[#CFDDC6] px-2.5 py-0.5 inline-flex items-center gap-1">
+                  {isExtracting ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <ScanText className="h-3 w-3" />
+                  )}
+                  {ocrStatus ?? fileName}
+                </span>
+              </div>
+            ) : null}
 
             {ocrPreviews.length > 0 ? (
-              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {ocrPreviews.map((preview, idx) => (
                   <div
                     key={preview.id}
-                    className="relative shrink-0 w-16 h-20 rounded-md border border-[#DFE5DA] overflow-hidden bg-[#F5F9F2]"
+                    className="relative shrink-0 w-16 h-20 rounded-xl border border-[#DCE4D5] overflow-hidden bg-[#FAFBF7]"
                     title={preview.name}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -475,7 +512,7 @@ export function GraderModal({
                       alt={`Page ${idx + 1}: ${preview.name}`}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#1B251A]/80 text-white font-mono text-[9px] px-1">
+                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#21261E]/80 text-white font-mono text-[9px] px-1">
                       p{idx + 1}
                     </span>
                   </div>
@@ -486,91 +523,110 @@ export function GraderModal({
                     clearPreviews();
                     setOcrStatus(null);
                   }}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#DFE5DA] px-2 py-1 text-[10px] font-mono text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#DCE4D5] px-2.5 py-1 text-[10px] font-mono text-[#647060] hover:text-[#1C221A] hover:bg-[#FAFBF7] cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
-                  Clear scans
+                  Clear
                 </button>
               </div>
             ) : null}
 
             {extractError ? (
-              <p className="mt-1.5 rounded-md bg-[#E9F3E4] border border-[#4D6943]/20 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#4D6943]">
+              <p className="rounded-xl bg-[#FBF2F2] border border-[#E6CACA] px-3 py-2 text-[11px] font-medium text-[#8E3B3B]">
                 {extractError}
               </p>
             ) : null}
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label
-                htmlFor="grader-submission"
-                className="font-mono text-[11px] font-bold uppercase text-[#1B251A]"
-              >
-                Submission Text (Review OCR before grading) *
-              </label>
-              <div className="flex items-center gap-2">
-                {submissionText ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmissionText("");
-                      setOcrStatus(null);
-                      setFileName(null);
-                      clearPreviews();
-                    }}
-                    className="font-mono text-[10px] text-[#4D6943] hover:underline cursor-pointer"
-                  >
-                    Clear text
-                  </button>
-                ) : null}
-                <span className="font-mono text-[10px] text-[#667263]">
-                  {submissionText.length} chars
+            <div className="flex items-center justify-between text-[11px] text-[#5F695B] mb-1">
+              <span className="font-medium text-[#1C221A]">
+                Submission Text{" "}
+                <span className="font-normal text-[#8A9585]">
+                  (review OCR before grading)
                 </span>
-              </div>
+              </span>
+              <span className="font-mono text-[10.5px] text-[#647060]">
+                {submissionText.length} chars
+              </span>
             </div>
             <textarea
               id="grader-submission"
-              rows={6}
+              rows={3}
               required
               value={submissionText}
               onChange={(e) => setSubmissionText(e.target.value)}
-              placeholder="Upload a photo of handwritten pages, paste an image (Ctrl+V), or type/paste your answers here..."
-              className="brutal-input w-full px-3 py-2 text-xs font-medium resize-y"
+              placeholder="Paste your answer or upload a photo to auto-extract…"
+              className="w-full text-xs bg-white border border-[#E2E8DC] rounded-xl px-3.5 py-2.5 outline-none focus:border-[#4A6143] text-[#1C221A] placeholder:text-[#8A9585] resize-y"
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="grader-rubric"
-              className="block font-mono text-[11px] font-bold uppercase mb-1"
-            >
-              Optional Rubric (leave blank for default 40/25/20/15 academic rubric)
-            </label>
-            <textarea
-              id="grader-rubric"
-              rows={2}
-              value={rubricText}
-              onChange={(e) => setRubricText(e.target.value)}
-              placeholder="e.g. Correctness 50 pts, Time Complexity 25 pts, Code Clarity 25 pts"
-              className="brutal-input w-full px-3 py-2 text-xs font-medium resize-y"
-            />
+          {/* Visual Rubric Weight Bar */}
+          <div className="rounded-xl bg-[#FAFBF7] border border-[#E4E9DF] p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11px] font-semibold text-[#1C221A]">
+                Rubric Preset
+              </span>
+              <div className="flex gap-1">
+                {(["academic", "code", "essay"] as const).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setRubricPreset(preset);
+                      setRubricText(RUBRIC_PRESETS[preset].promptText);
+                    }}
+                    className={`cursor-pointer px-2.5 py-0.5 rounded-full text-[10.5px] font-medium capitalize transition ${
+                      rubricPreset === preset
+                        ? "bg-[#21261E] text-white"
+                        : "bg-white border border-[#DCE4D5] text-[#5F695B] hover:bg-[#EFF4EA]"
+                    }`}
+                  >
+                    {RUBRIC_PRESETS[preset].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden flex gap-0.5">
+              {RUBRIC_PRESETS[rubricPreset].weights.map((w) => (
+                <div
+                  key={w.label}
+                  style={{ width: `${w.pct}%`, backgroundColor: w.color }}
+                  className="h-full"
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[9.5px] text-[#556151]">
+              {RUBRIC_PRESETS[rubricPreset].weights.map((w) => (
+                <span key={w.label}>
+                  {w.label} <strong>{w.pct}%</strong>
+                </span>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DFE5DA]">
+          <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
-              onClick={onClose}
-              className="brutal-btn cursor-pointer bg-white hover:bg-[#F5F9F2] text-[#1B251A] px-4 py-2 text-xs"
+              onClick={() => {
+                setTitle("");
+                setSubmissionText("");
+                setRubricText("");
+                setFileName(null);
+                setOcrStatus(null);
+                setExtractError(null);
+                clearPreviews();
+              }}
+              className="cursor-pointer rounded-full px-4 py-2 text-xs text-[#5F695B] hover:bg-[#F3F5F0] transition"
             >
-              Cancel
+              Clear
             </button>
             <button
               type="submit"
               disabled={!submissionText.trim() || isExtracting}
-              className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-5 py-2 text-xs disabled:opacity-40"
+              className="cursor-pointer rounded-full bg-[#21261E] hover:bg-[#354230] text-white px-5 py-2 text-xs font-semibold shadow-sm disabled:opacity-40 transition"
             >
-              Grade Assignment
+              Grade Assignment →
             </button>
           </div>
         </form>

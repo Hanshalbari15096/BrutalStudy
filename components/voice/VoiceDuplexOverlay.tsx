@@ -86,6 +86,13 @@ export function VoiceDuplexOverlay({
   const [copiedNotes, setCopiedNotes] = useState(false);
   const [activeProvider, setActiveProvider] = useState<"omniroute" | "gemini" | null>(null);
   const [providerNote, setProviderNote] = useState<string | null>(null);
+  const [playingEntryId, setPlayingEntryId] = useState<string | null>(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.25 | 1.5>(1);
+  const wasMutedBeforeReplayRef = useRef(false);
+  const audioClipsRef = useRef<Map<string, Float32Array>>(new Map());
+  const lastAssistantEntryIdRef = useRef<string | null>(null);
+  const replayAudioCtxRef = useRef<AudioContext | null>(null);
+  const replaySourceRef = useRef<AudioBufferSourceNode | null>(null);
 
   const engineRef = useRef<VoiceDuplexEngine | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -119,6 +126,9 @@ export function VoiceDuplexOverlay({
         streamingSpeakerRef.current = entry.speaker;
         const cleanStart = entry.text.trimStart();
         if (!cleanStart) return prev;
+        if (entry.speaker === "assistant") {
+          lastAssistantEntryIdRef.current = entry.id;
+        }
         return [...prev.slice(-40), { ...entry, text: cleanStart }];
       }
 
@@ -126,6 +136,7 @@ export function VoiceDuplexOverlay({
         // If two consecutive non-delta tutor notes arrive without an intervening user turn, keep them in one flowing note
         const last = prev[prev.length - 1];
         if (last && last.speaker === "assistant") {
+          lastAssistantEntryIdRef.current = last.id;
           return [
             ...prev.slice(0, -1),
             {
@@ -135,6 +146,7 @@ export function VoiceDuplexOverlay({
             },
           ];
         }
+        lastAssistantEntryIdRef.current = entry.id;
       }
 
       streamingSpeakerRef.current = null;
@@ -185,6 +197,12 @@ export function VoiceDuplexOverlay({
           onTranscript: appendTranscript,
           onTurnComplete: () => {
             streamingSpeakerRef.current = null;
+          },
+          onAssistantAudio: (pcm24k) => {
+            const targetId = lastAssistantEntryIdRef.current;
+            if (targetId) {
+              audioClipsRef.current.set(targetId, pcm24k);
+            }
           },
           onToolCall: (name, args) => onVoiceToolCallRef.current(name, args),
           onProviderResolved: (prov) => {
@@ -429,22 +447,23 @@ export function VoiceDuplexOverlay({
                 : { opacity: 0, scale: 0.99, y: -4 }
             }
             transition={{ duration: 0.24, ease: MOTION_EASE_OUT }}
-            className="brutal-card w-full max-w-xl flex flex-col overflow-hidden max-h-[90dvh]"
+            className="w-full max-w-lg flex flex-col overflow-hidden max-h-[90dvh] rounded-[24px] border border-[#DCE4D5] bg-white shadow-[0_28px_72px_-20px_rgba(25,30,22,0.34)]"
           >
-        <div className="border-b border-[#DFE5DA] bg-white px-4 py-3 flex items-center justify-between gap-2">
+        {/* Serene Modal Header */}
+        <div className="px-5 py-3.5 border-b border-[#EAEFE6] bg-[#FAFBF7] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Radio className="h-4 w-4 shrink-0 text-[#4D6943]" />
-            <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm tracking-tight text-[#1B251A] truncate">
-                Full-Duplex Voice Tutor
-              </h2>
-              <p className="font-mono text-[10px] text-[#667263] truncate">
-                Direct Realtime WebSocket · Instant Barge-In · Voice Tools
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                duplexState === "listening" || duplexState === "speaking" || isRecordingPtt
+                  ? "bg-[#4A6143] breathe-dot"
+                  : duplexState === "interrupted"
+                    ? "bg-[#C9975A] breathe-dot"
+                    : "bg-[#B9C6B2]"
+              }`}
+            />
+            <span className="font-serif-studio text-lg text-[#1C221A] truncate">
+              Voice Tutor
+            </span>
             {activeProvider ? (
               <span
                 title={
@@ -452,20 +471,52 @@ export function VoiceDuplexOverlay({
                     ? "OmniRoute detected — Gemini API key is bypassed"
                     : "No OmniRoute detected — using Gemini API key fallback"
                 }
-                className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                  activeProvider === "omniroute"
-                    ? "bg-[#E9F3E4] text-[#4D6943]"
-                    : "bg-[#ECFDF5] text-[#047857]"
-                }`}
+                className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#EFF4EA] text-[#3C5236] border border-[#CFDDC6] shrink-0"
               >
-                {activeProvider === "omniroute" ? "OmniRoute" : "Gemini Key"}
+                {activeProvider === "omniroute" ? "OmniRoute" : "3.8 Live"}
               </span>
             ) : null}
-            <span
-              className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${stateBadge.badgeClass}`}
-            >
-              {stateBadge.label}
-            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Duplex Live vs PTT Segmented Pill */}
+            <div className="flex items-center p-0.5 rounded-full bg-[#EEF2EA] border border-[#DCE4D5]">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPushToTalk) {
+                    setIsPushToTalk(false);
+                    setErrorMsg(null);
+                    void startLiveSession();
+                  }
+                }}
+                className={`cursor-pointer px-2.5 py-1 rounded-full text-[10.5px] font-medium transition ${
+                  !isPushToTalk
+                    ? "bg-white text-[#1C221A] shadow-xs"
+                    : "text-[#5F695B] hover:text-[#1C221A]"
+                }`}
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPushToTalk) {
+                    void stopLiveSession();
+                    setIsPushToTalk(true);
+                    setErrorMsg(null);
+                  }
+                }}
+                className={`cursor-pointer px-2.5 py-1 rounded-full text-[10.5px] font-medium transition ${
+                  isPushToTalk
+                    ? "bg-white text-[#1C221A] shadow-xs"
+                    : "text-[#5F695B] hover:text-[#1C221A]"
+                }`}
+              >
+                PTT
+              </button>
+            </div>
+
             <button
               type="button"
               aria-label="Close voice overlay"
@@ -473,18 +524,19 @@ export function VoiceDuplexOverlay({
                 void stopLiveSession();
                 onClose();
               }}
-              className="rounded-lg border border-[#DFE5DA] bg-white p-1.5 text-[#667263] hover:text-[#1B251A] hover:bg-[#F5F9F2] cursor-pointer"
+              className="rounded-full border border-[#DCE4D5] bg-white p-1.5 text-[#647060] hover:text-[#1C221A] hover:bg-[#EFF4EA] cursor-pointer transition"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        <div className="border-b border-[#DFE5DA] bg-[#F5F9F2] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase text-[#667263]">
-            Language Mode
+        {/* Language Switch Row */}
+        <div className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F3ED] bg-white">
+          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6A7666]">
+            Language
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {VOICE_LANGUAGES.map((lang) => {
               const active = preferredLanguage === lang.id;
               return (
@@ -492,173 +544,227 @@ export function VoiceDuplexOverlay({
                   key={lang.id}
                   type="button"
                   onClick={() => handleLanguageSwitch(lang.id)}
-                  className={`cursor-pointer rounded-md border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors ${
+                  className={`cursor-pointer px-2.5 py-1 rounded-full text-[10.5px] font-medium transition ${
                     active
-                      ? "border-[#4D6943] bg-[#4D6943] text-white"
-                      : "border-[#DFE5DA] bg-white text-[#667263] hover:text-[#1B251A]"
+                      ? "bg-[#21261E] text-white"
+                      : "text-[#596455] hover:bg-[#EFF4EA]"
                   }`}
                 >
-                  {lang.label}
+                  {lang.id === "Auto"
+                    ? "Auto EN/HI"
+                    : lang.id === "Hinglish"
+                      ? "Hinglish"
+                      : lang.label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="p-5 bg-[#F5F9F2] border-b border-[#DFE5DA] flex flex-col items-center gap-4">
-          <div
-            aria-label="Audio waveform visualizer"
-            className="h-24 w-full max-w-xs rounded-2xl border border-[#DFE5DA] bg-white px-6 py-4 flex items-end justify-center gap-3"
+        {/* Centerpiece Acoustic Orb Chamber */}
+        <div className="px-5 py-6 flex flex-col items-center justify-center text-center bg-gradient-to-b from-white to-[#F7F9F4] border-b border-[#EAEFE6]">
+          <button
+            type="button"
+            aria-label={
+              isPushToTalk
+                ? isRecordingPtt
+                  ? "Stop and send voice recording"
+                  : "Start push-to-talk recording"
+                : duplexState === "idle" || duplexState === "error"
+                  ? "Start live voice session"
+                  : "End live voice session"
+            }
+            disabled={isProcessingPtt}
+            onClick={() => {
+              if (isPushToTalk) {
+                if (isRecordingPtt) stopPttRecording();
+                else void startPttRecording();
+              } else if (duplexState === "idle" || duplexState === "error") {
+                void startLiveSession();
+              } else {
+                haptic.rigid();
+                void stopLiveSession();
+              }
+            }}
+            className="relative w-28 h-28 flex items-center justify-center cursor-pointer group disabled:opacity-60"
           >
-            {bars.map((height, idx) => (
-              <div
-                key={idx}
-                className={`w-5 h-full rounded-full origin-bottom transition-transform duration-75 ease-out ${
-                  duplexState === "interrupted"
-                    ? "bg-[#1E291B]"
+            {duplexState === "listening" ||
+            duplexState === "speaking" ||
+            isRecordingPtt ? (
+              <>
+                <span className="absolute inset-0 rounded-full bg-[#4A6143]/20 orb-ripple" />
+                <span className="absolute inset-0 rounded-full bg-[#6C8C62]/20 orb-ripple-delay" />
+              </>
+            ) : null}
+            <span
+              className="relative w-24 h-24 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shadow-[0_14px_30px_-10px_rgba(33,38,30,0.45)]"
+              style={{
+                background:
+                  duplexState === "listening" || isRecordingPtt
+                    ? "radial-gradient(circle at 32% 30%, #6B8B61 0%, #2D4227 100%)"
                     : duplexState === "speaking"
-                      ? "bg-[#1B251A]"
-                      : "bg-[#4D6943]"
-                }`}
-                style={{ transform: `scaleY(${Math.max(0.12, height)})` }}
-              />
-            ))}
+                      ? "radial-gradient(circle at 32% 30%, #C9975A 0%, #4A6143 100%)"
+                      : "radial-gradient(circle at 32% 30%, #4A6143 0%, #21261E 100%)",
+              }}
+            >
+              {/* Live 5-bar harmonic equalizer inside orb */}
+              <span className="flex items-center gap-1 h-11">
+                {bars.map((height, idx) => (
+                  <span
+                    key={idx}
+                    className={`w-1 rounded-full transition-all duration-75 ${
+                      idx === 2 ? "bg-white" : "bg-[#EBF3E6]"
+                    }`}
+                    style={{
+                      height: `${Math.round(
+                        Math.max(
+                          10,
+                          Math.min(44, (0.28 + height * 0.72) * (idx === 2 ? 44 : idx === 1 || idx === 3 ? 34 : 22))
+                        )
+                      )}px`,
+                    }}
+                  />
+                ))}
+              </span>
+            </span>
+          </button>
+
+          <div className="font-serif-studio text-xl text-[#1C221A] mt-3.5">
+            {isProcessingPtt
+              ? "Processing audio…"
+              : isRecordingPtt
+                ? "Recording — tap orb to send"
+                : isPushToTalk
+                  ? "Tap the orb to speak"
+                  : duplexState === "listening"
+                    ? "Listening with instant barge-in…"
+                    : duplexState === "speaking"
+                      ? "Tutor speaking…"
+                      : duplexState === "connecting"
+                        ? "Connecting voice stream…"
+                        : duplexState === "interrupted"
+                          ? "Interrupted — listening…"
+                          : "Tap the orb to begin speaking"}
           </div>
 
-          {!isPushToTalk ? (
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {duplexState === "idle" || duplexState === "error" ? (
+          <p className="text-xs text-[#5F695B] mt-1 max-w-xs">
+            {stateBadge.label} · {preferredLanguage === "Auto" ? "English, Hindi, or Hinglish" : preferredLanguage}
+          </p>
+
+          {/* Compact Contextual Action Controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5">
+            {!isPushToTalk && duplexState !== "idle" && duplexState !== "error" ? (
+              <>
                 <button
                   type="button"
-                  onClick={() => void startLiveSession()}
-                  className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-5 py-2.5 text-xs inline-flex items-center gap-2"
+                  onClick={() => {
+                    const next = !isMuted;
+                    setIsMuted(next);
+                    engineRef.current?.setMuted(next);
+                  }}
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium inline-flex items-center gap-1.5 transition ${
+                    isMuted
+                      ? "bg-[#EFF4EA] border-[#C9D8C0] text-[#3C5236]"
+                      : "bg-white border-[#DCE4D5] text-[#1C221A] hover:bg-[#FAFBF7]"
+                  }`}
                 >
-                  <Mic className="h-4 w-4" />
-                  Start Live Voice
+                  {isMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                  {isMuted ? "Unmute" : "Mute"}
                 </button>
-              ) : (
-                <>
+
+                {duplexState === "speaking" ? (
                   <button
                     type="button"
                     onClick={() => {
-                      const next = !isMuted;
-                      setIsMuted(next);
-                      engineRef.current?.setMuted(next);
+                      haptic.warning();
+                      engineRef.current?.flushPlaybackQueue(true);
                     }}
-                    className={`brutal-btn cursor-pointer px-3.5 py-2 text-xs inline-flex items-center gap-1.5 ${
-                      isMuted ? "bg-[#E9F3E4] text-[#4D6943]" : "bg-white text-[#1B251A]"
-                    }`}
+                    className="cursor-pointer rounded-full border border-[#E8D2B2] bg-[#FCF5EA] text-[#8C5319] px-3 py-1 text-[11px] font-medium inline-flex items-center gap-1.5"
                   >
-                    {isMuted ? (
-                      <>
-                        <MicOff className="h-4 w-4" /> Unmute
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-4 w-4" /> Mute Mic
-                      </>
-                    )}
+                    <Volume2 className="h-3.5 w-3.5" />
+                    Barge-In Stop
                   </button>
+                ) : null}
 
-                  {duplexState === "speaking" ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptic.warning();
-                        engineRef.current?.flushPlaybackQueue(true);
-                      }}
-                      className="brutal-btn cursor-pointer bg-[#E9F3E4] text-[#4D6943] border-[#D3E0CE] px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      Barge-In Stop
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptic.rigid();
-                      void stopLiveSession();
-                    }}
-                    className="brutal-btn cursor-pointer bg-[#1B251A] hover:bg-[#2F3D2B] text-white border-[#1B251A] px-4 py-2 text-xs inline-flex items-center gap-1.5"
-                  >
-                    <PhoneOff className="h-4 w-4" />
-                    End Call
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic.rigid();
+                    void stopLiveSession();
+                  }}
+                  className="cursor-pointer rounded-full bg-[#21261E] hover:bg-[#33402E] text-white px-3.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1.5"
+                >
+                  <PhoneOff className="h-3.5 w-3.5" />
+                  End Call
+                </button>
+              </>
+            ) : isPushToTalk ? (
               <button
                 type="button"
                 aria-pressed={isRecordingPtt}
-                onClick={() => {
-                  if (isRecordingPtt) {
-                    stopPttRecording();
-                  } else {
-                    void startPttRecording();
-                  }
-                }}
                 disabled={isProcessingPtt}
-                className={`brutal-btn cursor-pointer px-5 py-2.5 text-xs inline-flex items-center gap-2 ${
+                onClick={() => {
+                  if (isRecordingPtt) stopPttRecording();
+                  else void startPttRecording();
+                }}
+                className={`cursor-pointer rounded-full px-4 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1.5 transition ${
                   isRecordingPtt
-                    ? "bg-[#4D6943] text-white border-[#4D6943]"
-                    : "bg-[#E9F3E4] text-[#4D6943] border-[#D3E0CE]"
+                    ? "bg-[#4A6143] text-white"
+                    : "bg-[#21261E] hover:bg-[#33402E] text-white"
                 }`}
               >
-                <Mic className="h-4 w-4" />
+                <Mic className="h-3.5 w-3.5" />
                 {isProcessingPtt
-                  ? "Processing Audio..."
+                  ? "Processing…"
                   : isRecordingPtt
                     ? "Stop & Send"
                     : "Click to Speak"}
               </button>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              const nextPtt = !isPushToTalk;
-              if (nextPtt) {
-                void stopLiveSession();
-              }
-              setIsPushToTalk(nextPtt);
-              setErrorMsg(null);
-            }}
-            className="rounded-lg border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] text-[#667263] hover:text-[#1B251A] px-3 py-1 font-mono text-[10px] font-medium cursor-pointer"
-          >
-            {isPushToTalk
-              ? "Switch to Full-Duplex Live"
-              : "Switch to Push-to-Talk"}
-          </button>
-
-          {providerNote ? (
-            <div className="w-full rounded-lg border border-[#D3E0CE] bg-[#E9F3E4] text-[#4D6943] px-3 py-2 font-mono text-[11px]">
-              {providerNote}
-            </div>
-          ) : null}
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startLiveSession()}
+                className="cursor-pointer rounded-full bg-[#4A6143] hover:bg-[#3A4E34] text-white px-4 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
+              >
+                <Radio className="h-3.5 w-3.5" />
+                Start Live Voice
+              </button>
+            )}
+          </div>
 
           {errorMsg ? (
-            <div className="w-full rounded-lg border border-[#4D6943] bg-[#1E291B] text-white px-3 py-2 font-mono text-[11px]">
+            <div className="w-full mt-3 rounded-xl border border-[#E6CACA] bg-[#FBF2F2] text-[#8E3B3B] px-3 py-2 text-[11px] text-left">
               {errorMsg}
             </div>
           ) : null}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 bg-white min-h-[160px] max-h-[250px] space-y-2.5">
+        {/* Live Transcript / Notes */}
+        <div className="flex-1 overflow-y-auto px-5 py-3.5 bg-white min-h-[120px] max-h-[210px] space-y-2">
           {transcript.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#DAE2D7] bg-[#F5F9F2] p-3 text-xs text-[#667263]">
+            <div className="rounded-xl border border-dashed border-[#D6E0CF] bg-[#FAFBF7] p-3 text-xs text-[#647060] text-center">
               Speak naturally in English, Hindi, or Hinglish—or say{" "}
-              <strong className="text-[#1B251A]">&ldquo;Start a 25-minute Pomodoro&rdquo;</strong> to trigger the live timer.
+              <strong className="text-[#1C221A]">&ldquo;Start a 25-minute Pomodoro&rdquo;</strong> to trigger the live timer.
             </div>
           ) : (
-            <div className="rounded-xl border border-[#DFE5DA] bg-[#F5F9F2] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#DFE5DA]">
-                <span className="font-mono text-[10px] font-semibold uppercase text-[#4D6943]">
-                  Tutor Notes · Live Flow
-                </span>
+            <div className="rounded-xl border border-[#E2E9DC] bg-[#FAFBF7] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#E7ECE2]">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase text-[#4A6143]">
+                    Voice Session · Live Flow
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlaybackSpeed((prev) =>
+                        prev === 1 ? 1.25 : prev === 1.25 ? 1.5 : 1
+                      )
+                    }
+                    className="cursor-pointer font-mono text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#D8E1D2] hover:bg-[#EFF4EA] text-[#2B3A26]"
+                  >
+                    Speed {playbackSpeed}×
+                  </button>
+                </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -678,11 +784,11 @@ export function VoiceDuplexOverlay({
                         window.setTimeout(() => setCopiedNotes(false), 1500);
                       });
                     }}
-                    className="rounded-md border border-[#DFE5DA] bg-white hover:bg-[#EEF3E9] px-2 py-0.5 font-mono text-[10px] font-medium text-[#667263] hover:text-[#1B251A] inline-flex items-center gap-1 cursor-pointer"
+                    className="rounded-full border border-[#DCE4D5] bg-white hover:bg-[#EFF4EA] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#546050] inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedNotes ? (
                       <>
-                        <Check className="h-3 w-3 text-[#166534]" /> Copied
+                        <Check className="h-3 w-3 text-[#4A6143]" /> Copied
                       </>
                     ) : (
                       <>
@@ -705,7 +811,7 @@ export function VoiceDuplexOverlay({
                         void stopLiveSession();
                         onClose();
                       }}
-                      className="rounded-md border border-[#D3E0CE] bg-[#E9F3E4] hover:bg-[#E2EFDC] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4D6943] cursor-pointer"
+                      className="rounded-full border border-[#C9D8C0] bg-[#EFF4EA] hover:bg-[#E2ECDC] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#3C5236] cursor-pointer"
                     >
                       Save to Chat
                     </button>
@@ -713,18 +819,19 @@ export function VoiceDuplexOverlay({
                 </div>
               </div>
 
-              <div className="space-y-2 text-[13px] leading-relaxed text-[#1B251A]">
+              <div className="space-y-3">
                 {transcript.map((item) => {
                   if (item.speaker === "user") {
                     return (
-                      <div
-                        key={item.id}
-                        className="text-xs text-[#667263] italic border-l-2 border-[#D3E0CE] pl-2.5 py-0.5"
-                      >
-                        <span className="font-mono text-[10px] not-italic font-semibold uppercase text-[#4D6943] mr-1.5">
-                          You:
-                        </span>
-                        {item.text}
+                      <div key={item.id} className="flex justify-end">
+                        <div className="max-w-[86%] rounded-2xl rounded-br-sm px-3.5 py-2 bg-[#21261E] text-[#F4F7F1] shadow-xs">
+                          <div className="font-mono text-[9px] uppercase tracking-wider text-[#9BB98E] mb-0.5">
+                            You · {preferredLanguage}
+                          </div>
+                          <p className="text-[12.5px] leading-snug italic text-[#EFF5EC]">
+                            &ldquo;{item.text}&rdquo;
+                          </p>
+                        </div>
                       </div>
                     );
                   }
@@ -732,16 +839,123 @@ export function VoiceDuplexOverlay({
                     return (
                       <div
                         key={item.id}
-                        className="inline-flex items-center rounded-md border border-[#D3E0CE] bg-[#E9F3E4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#4D6943]"
+                        className="inline-flex items-center rounded-full border border-[#CFDDC6] bg-[#EFF4EA] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#3C5236]"
                       >
                         {item.text}
                       </div>
                     );
                   }
+                  const isPlaying = playingEntryId === item.id;
                   return (
-                    <p key={item.id} className="whitespace-pre-wrap text-[#1B251A]">
-                      {item.text}
-                    </p>
+                    <div
+                      key={item.id}
+                      className="max-w-[94%] rounded-2xl rounded-tl-sm bg-white border border-[#E2E8DC] p-3.5 shadow-xs space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const resumeLiveMic = () => {
+                              replaySourceRef.current = null;
+                              setPlayingEntryId(null);
+                              if (!wasMutedBeforeReplayRef.current) {
+                                setIsMuted(false);
+                                engineRef.current?.setMuted(false);
+                              }
+                            };
+
+                            if (isPlaying) {
+                              if (replaySourceRef.current) {
+                                try {
+                                  replaySourceRef.current.stop();
+                                } catch {
+                                  // ignore
+                                }
+                              }
+                              if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                                window.speechSynthesis.cancel();
+                              }
+                              resumeLiveMic();
+                              return;
+                            }
+
+                            // Pause live mic while replay speaks so the live tutor doesn't hear itself
+                            if (!playingEntryId) {
+                              wasMutedBeforeReplayRef.current = isMuted;
+                            }
+                            setIsMuted(true);
+                            engineRef.current?.setMuted(true);
+                            engineRef.current?.flushPlaybackQueue(false);
+                            if (replaySourceRef.current) {
+                              try {
+                                replaySourceRef.current.stop();
+                              } catch {
+                                // ignore
+                              }
+                            }
+                            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                              window.speechSynthesis.cancel();
+                            }
+
+                            // Prefer exact captured Gemini 3.8 Live 24kHz audio clip
+                            const exactPcm = audioClipsRef.current.get(item.id);
+                            if (exactPcm && exactPcm.length > 0 && typeof window !== "undefined") {
+                              const AudioCtx =
+                                window.AudioContext ||
+                                (window as unknown as { webkitAudioContext?: typeof AudioContext })
+                                  .webkitAudioContext;
+                              if (AudioCtx) {
+                                if (!replayAudioCtxRef.current || replayAudioCtxRef.current.state === "closed") {
+                                  replayAudioCtxRef.current = new AudioCtx({ sampleRate: 24000 });
+                                }
+                                const ctx = replayAudioCtxRef.current;
+                                if (ctx.state === "suspended") void ctx.resume();
+                                const buf = ctx.createBuffer(1, exactPcm.length, 24000);
+                                buf.copyToChannel(new Float32Array(exactPcm), 0);
+                                const src = ctx.createBufferSource();
+                                src.buffer = buf;
+                                src.playbackRate.value = playbackSpeed;
+                                src.connect(ctx.destination);
+                                src.onended = () => resumeLiveMic();
+                                replaySourceRef.current = src;
+                                setPlayingEntryId(item.id);
+                                src.start();
+                                return;
+                              }
+                            }
+
+                            // Fallback to browser TTS only when no live audio buffer exists (e.g. text-only turn)
+                            if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+                            const utter = new SpeechSynthesisUtterance(item.text);
+                            utter.rate = playbackSpeed;
+                            utter.lang =
+                              preferredLanguage === "Hindi" || preferredLanguage === "Hinglish"
+                                ? "hi-IN"
+                                : "en-IN";
+                            utter.onend = () => resumeLiveMic();
+                            utter.onerror = () => resumeLiveMic();
+                            setPlayingEntryId(item.id);
+                            window.speechSynthesis.speak(utter);
+                          }}
+                          className={`cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium transition ${
+                            isPlaying
+                              ? "bg-[#4A6143] text-white"
+                              : "bg-[#EFF4EA] text-[#2F4628] hover:bg-[#E1EBD8]"
+                          }`}
+                        >
+                          <span>{isPlaying ? "❚❚" : "▶"}</span>
+                          <span className="font-mono">
+                            {isPlaying ? "Playing…" : `Replay ${playbackSpeed}×`}
+                          </span>
+                        </button>
+                        <span className="font-mono text-[9.5px] text-[#7E897A]">
+                          Voice Tutor
+                        </span>
+                      </div>
+                      <p className="font-serif-studio text-[16px] leading-[1.45] whitespace-pre-wrap text-[#1C221A]">
+                        {item.text}
+                      </p>
+                    </div>
                   );
                 })}
               </div>
@@ -750,25 +964,41 @@ export function VoiceDuplexOverlay({
           <div ref={transcriptEndRef} />
         </div>
 
+        {/* Subtle Bottom Composer Dock */}
         <form
           onSubmit={handleQuickTextSubmit}
-          className="border-t border-[#DFE5DA] bg-[#F5F9F2] p-2.5 flex items-center gap-2"
+          className="border-t border-[#EAEFE6] bg-white px-4 py-3 flex items-center gap-2"
         >
           <input
             type="text"
             value={quickText}
             onChange={(e) => setQuickText(e.target.value)}
-            placeholder="Or type a quick voice prompt (e.g. Start a 25-minute Pomodoro)..."
-            className="brutal-input flex-1 px-3 py-1.5 text-xs"
+            placeholder="Or type a prompt (e.g. Start 25m Pomodoro)…"
+            className="flex-1 text-xs bg-[#F6F8F3] border border-[#E2E8DC] rounded-full px-4 py-2 outline-none focus:border-[#4A6143] text-[#1C221A] placeholder:text-[#8E9A8A]"
           />
           <button
             type="submit"
             disabled={!quickText.trim() || isProcessingPtt}
-            className="brutal-btn cursor-pointer bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] px-3 py-1.5 text-xs inline-flex items-center gap-1 disabled:opacity-40"
+            className="cursor-pointer px-4 py-2 rounded-full text-xs font-semibold bg-[#4A6143] hover:bg-[#3A4E34] text-white inline-flex items-center gap-1 disabled:opacity-40 transition"
           >
             <Send className="h-3.5 w-3.5" />
           </button>
         </form>
+
+        {/* Quiet Provider Footer */}
+        <div className="px-5 py-1.5 bg-[#FAFBF7] border-t border-[#F0F3ED] text-[10px] text-[#687364] flex items-center justify-between gap-2">
+          <span className="truncate">
+            {providerNote ||
+              (activeProvider === "omniroute"
+                ? "Routed via OmniRoute (Gemini key bypassed)"
+                : activeProvider === "gemini"
+                  ? "Routed via Gemini 3.8 Live WebSocket"
+                  : "Voice Tutor ready — Gemini 3.8 Live default")}
+          </span>
+          <span className="font-mono uppercase shrink-0">
+            {preferredLanguage} · {isPushToTalk ? "PTT" : "LIVE"}
+          </span>
+        </div>
       </motion.div>
     </motion.div>
       ) : null}

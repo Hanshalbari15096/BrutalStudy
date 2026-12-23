@@ -17,8 +17,6 @@ import {
   Trash2,
   TrendingUp,
   Upload,
-  Vibrate,
-  VibrateOff,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -36,6 +34,7 @@ import { FlashcardDeck } from "@/components/study/FlashcardDeck";
 import { QuizStudio } from "@/components/study/QuizStudio";
 import { VisualFlashcardStudio } from "@/components/study/VisualFlashcardStudio";
 import { StudyPlanCard } from "@/components/study/StudyPlanCard";
+import { ModelPalette } from "@/components/layout/ModelPalette";
 import { SelfImprovementStudio } from "@/components/optimizer/SelfImprovementStudio";
 import { SelfImproveWidget } from "@/components/optimizer/SelfImproveWidget";
 import { VoiceDuplexOverlay } from "@/components/voice/VoiceDuplexOverlay";
@@ -678,8 +677,8 @@ export function WorkspaceShell() {
         <button
           type="button"
           onClick={() => {
-            haptic.tap();
             setRightRailTab("plans");
+            if (!memoryDrawerOpen) toggleMemoryDrawer();
             setMobileLeftOpen(false);
             setMobileRightOpen(true);
           }}
@@ -729,10 +728,8 @@ export function WorkspaceShell() {
         <button
           type="button"
           onClick={() => {
-            haptic.tap();
-            setRightRailTab("grades");
+            setGraderModalOpen(true);
             setMobileLeftOpen(false);
-            setMobileRightOpen(true);
           }}
           className="cursor-pointer w-full rounded-lg hover:bg-[#273224] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
         >
@@ -814,38 +811,43 @@ export function WorkspaceShell() {
         })}
       </div>
 
-      {/* Bottom Gateway / User Pill */}
-      <div className="p-3 border-t border-[#2A3527] flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="h-6 w-6 rounded-full bg-[#4E6547] text-[#D3E7CC] font-mono text-[10px] font-semibold inline-flex items-center justify-center shrink-0">
-            N
-          </span>
-          <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#ECF2E8] truncate">
-              Study Workspace
+      {/* Bottom Gateway / User Pill (clean spacing, no avatar overlap) */}
+      <div className="p-3 border-t border-[#2A3527]">
+        <div className="rounded-2xl p-2.5 bg-[#242E21] border border-[#354431] flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-8 w-8 rounded-xl bg-[#34462E] border border-[#4D6645] flex items-center justify-center shrink-0 font-serif-studio text-sm text-[#DCECD4]">
+              N
             </div>
-            <div className="font-mono text-[9px] text-[#8B9682] truncate">
-              {selectedModel.startsWith("opencode:") && opencodeInstalled
-                ? "OpenCode Live"
-                : omniReachable
-                  ? "OmniRoute Live"
-                  : fccReachable
-                    ? "FCC Proxy Live"
-                    : hasDirectProviders
-                      ? "Cloud API Ready"
-                      : "Gateway Standby"}
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-white truncate">
+                Study Workspace
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px] text-[#9BB98E] font-mono truncate">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                    omniReachable ||
+                    fccReachable ||
+                    (selectedModel.startsWith("opencode:") && opencodeInstalled)
+                      ? "bg-[#8FC17D] breathe-dot"
+                      : "bg-[#7C8876]"
+                  }`}
+                />
+                {selectedModel.startsWith("opencode:") && opencodeInstalled
+                  ? "OpenCode Live"
+                  : omniReachable
+                    ? "OmniRoute Live"
+                    : fccReachable
+                      ? "FCC Proxy Live"
+                      : hasDirectProviders
+                        ? "Cloud API Ready"
+                        : "Gateway Standby"}
+              </div>
             </div>
           </div>
+          <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-white/10 text-[#CBD9C4] uppercase shrink-0">
+            {memoryStorageMode === "supabase" ? "SYNC" : "LOCAL"}
+          </span>
         </div>
-        <span
-          className={`h-2 w-2 rounded-full shrink-0 ${
-            omniReachable ||
-            fccReachable ||
-            (selectedModel.startsWith("opencode:") && opencodeInstalled)
-              ? "bg-[#B6C5AE]"
-              : "bg-[#7C8876]"
-          }`}
-        />
       </div>
     </div>
   );
@@ -895,40 +897,6 @@ export function WorkspaceShell() {
         </div>
       ) : null}
 
-      {rightRailTab === "grades" ? (
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={() => setGraderModalOpen(true)}
-            className="brutal-btn cursor-pointer w-full bg-[#4D6943] hover:bg-[#405A37] text-white border-[#4D6943] py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Grade New Assignment
-          </button>
-
-          {assignmentGrades.length === 0 ? (
-            <div className="brutal-card p-3 font-mono text-[11px] text-[#667263]">
-              No graded assignments yet. Click above or type{" "}
-              <code className="bg-[#E9F3E4] text-[#4D6943] px-1 rounded">/grade</code>.
-            </div>
-          ) : (
-            assignmentGrades.map((grade) => (
-              <GradeScorecard
-                key={grade.id}
-                compact
-                report={{
-                  title: grade.title,
-                  total_score: grade.total_score,
-                  max_score: grade.max_score,
-                  criteria: grade.criteria_breakdown,
-                  strengths: grade.strengths,
-                  improvements: grade.improvements,
-                }}
-              />
-            ))
-          )}
-        </div>
-      ) : null}
       </div>
     </div>
   );
@@ -973,10 +941,10 @@ export function WorkspaceShell() {
             </div>
 
             <div className="flex items-center gap-2 min-w-0">
-              <select
-                aria-label="Active AI Model"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
+              <ModelPalette
+                selectedModel={selectedModel}
+                availableModels={availableModels}
+                onSelectModel={setSelectedModel}
                 title={
                   omniReachable
                     ? `OmniRoute Online (${omniBaseUrl})`
@@ -984,28 +952,7 @@ export function WorkspaceShell() {
                       ? `FCC Online (${fccBaseUrl})`
                       : "Select AI Model"
                 }
-                className="hidden md:block brutal-input bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#4E5A50] max-w-[205px] cursor-pointer truncate"
-              >
-                {availableModels.length === 0 ? (
-                  <option value="omniroute:auto">OmniRoute : auto</option>
-                ) : (
-                  availableModels.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.provider === "omniroute"
-                        ? `OmniRoute : ${opt.modelId}`
-                        : opt.provider === "opencode"
-                          ? `OpenCode : ${opt.modelId}`
-                          : opt.provider === "fcc"
-                            ? `FCC : ${opt.modelId}`
-                            : opt.label}
-                    </option>
-                  ))
-                )}
-                {availableModels.length > 0 &&
-                !availableModels.some((m) => m.id === selectedModel) ? (
-                  <option value={selectedModel}>{selectedModel}</option>
-                ) : null}
-              </select>
+              />
 
               <button
                 type="button"
@@ -1042,57 +989,6 @@ export function WorkspaceShell() {
                 />
                 <span className="hidden sm:inline">Voice Tutor</span>
               </button>
-
-              <button
-                type="button"
-                aria-label={hapticsOn ? "Mute haptics" : "Enable haptics"}
-                title={hapticsOn ? "Haptics ON" : "Haptics OFF"}
-                onClick={() => {
-                  const next = !hapticsOn;
-                  setHapticsEnabled(next);
-                  setHapticsOn(next);
-                  if (next) haptic.tap();
-                }}
-                className={`brutal-btn cursor-pointer px-2 py-1 text-xs inline-flex items-center ${
-                  hapticsOn
-                    ? "bg-[#EDF5E9] text-[#4D6943] border-[#DAE6D4]"
-                    : "bg-[#FEFEFE] text-[#7B857C]"
-                }`}
-              >
-                {hapticsOn ? (
-                  <Vibrate className="h-3.5 w-3.5" />
-                ) : (
-                  <VibrateOff className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              <div
-                data-testid="ttft-badge"
-                className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold uppercase ${ttftBadgeClass}`}
-              >
-                TTFT {ttftMs !== null ? `${ttftMs}ms` : "--"}
-              </div>
-
-              {lastProviderUsed ? (
-                <div
-                  title={
-                    lastModelUsed
-                      ? `Last reply served by ${lastProviderUsed} (${lastModelUsed})`
-                      : `Last reply served by ${lastProviderUsed}`
-                  }
-                  className={`hidden xl:inline-flex items-center rounded-lg px-2 py-1 font-mono text-[10px] font-semibold uppercase max-w-[165px] truncate ${
-                    lastFallbackUsed
-                      ? "bg-[#1E291B] text-white"
-                      : lastProviderUsed === "omniroute" || lastProviderUsed === "fcc"
-                        ? "bg-[#4D6943] text-white"
-                        : "bg-[#EFF2EC] text-[#39443A]"
-                  }`}
-                >
-                  {lastProviderUsed}
-                  {lastFallbackUsed ? " (fallback)" : ""}
-                  {lastModelUsed ? `: ${lastModelUsed.replace(/^anthropic\//, "")}` : ""}
-                </div>
-              ) : null}
 
               <button
                 type="button"

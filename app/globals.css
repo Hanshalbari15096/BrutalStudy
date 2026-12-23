@@ -255,6 +255,19 @@
   .breathe-dot {
     animation: studio-breathe 2.2s infinite ease-in-out;
   }
+
+  @keyframes studio-orb-ripple {
+    0% { transform: scale(0.86); opacity: 0.55; }
+    100% { transform: scale(1.42); opacity: 0; }
+  }
+
+  .orb-ripple {
+    animation: studio-orb-ripple 2.4s infinite ease-out;
+  }
+
+  .orb-ripple-delay {
+    animation: studio-orb-ripple 2.4s infinite ease-out 1.2s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

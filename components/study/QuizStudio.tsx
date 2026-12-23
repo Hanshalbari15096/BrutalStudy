@@ -297,7 +297,32 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {quiz ? (
+                {!quiz ? (
+                  <div className="flex p-0.5 rounded-full bg-[#EBF0E6] border border-[#DAE3D3]">
+                    <button
+                      type="button"
+                      onClick={() => setInputMode("file")}
+                      className={`cursor-pointer px-3 py-1 rounded-full text-[11px] font-medium transition ${
+                        inputMode === "file"
+                          ? "bg-white text-[#1C221A] shadow-xs"
+                          : "text-[#5F695B] hover:text-[#1C221A]"
+                      }`}
+                    >
+                      Upload
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInputMode("text")}
+                      className={`cursor-pointer px-3 py-1 rounded-full text-[11px] font-medium transition ${
+                        inputMode === "text"
+                          ? "bg-white text-[#1C221A] shadow-xs"
+                          : "text-[#5F695B] hover:text-[#1C221A]"
+                      }`}
+                    >
+                      Paste
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
                     onClick={handleNewQuiz}
@@ -305,7 +330,7 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   >
                     New Quiz
                   </button>
-                ) : null}
+                )}
                 <button
                   type="button"
                   aria-label="Close quiz studio"
@@ -317,44 +342,13 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
               </div>
             </header>
 
-            {/* VIEW 1: SETUP (matching reference layout in BrutalStudy palette) */}
+            {/* VIEW 1: TACTILE QUIZ BUILDER */}
             {!quiz ? (
               <form
                 onSubmit={(e) => void handleGenerate(e)}
                 onPaste={(e) => void handlePaste(e)}
-                className="flex-1 overflow-y-auto bg-[#F5F9F2] flex flex-col"
+                className="flex-1 overflow-y-auto bg-white flex flex-col"
               >
-                {/* Top underline tabs: Upload a file | Paste text */}
-                <div className="flex items-center gap-6 px-5 border-b border-[#DFE5DA] bg-white shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setInputMode("file")}
-                    className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
-                      inputMode === "file"
-                        ? "text-[#4D6943]"
-                        : "text-[#667263] hover:text-[#1B251A]"
-                    }`}
-                  >
-                    Upload a file
-                    {inputMode === "file" ? (
-                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInputMode("text")}
-                    className={`relative py-3 text-sm font-semibold cursor-pointer transition-colors ${
-                      inputMode === "text"
-                        ? "text-[#4D6943]"
-                        : "text-[#667263] hover:text-[#1B251A]"
-                    }`}
-                  >
-                    Paste text
-                    {inputMode === "text" ? (
-                      <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#4D6943]" />
-                    ) : null}
-                  </button>
-                </div>
 
                 <div className="p-5 space-y-5 flex-1">
                   <input
@@ -478,29 +472,39 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                     </div>
                   )}
 
-                  {/* Subject & Title (optional) 2-column row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Custom Subject Chip Picker (replaces native <select>) */}
+                  <div className="space-y-2.5">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
+                      <span className="block text-xs font-semibold text-[#1C221A] mb-1.5">
                         Subject
-                      </label>
-                      <select
-                        value={subject}
-                        onChange={(e) => setSubject(e.target.value)}
-                        className="brutal-input w-full px-3 py-2.5 text-sm font-medium text-[#1B251A]"
-                      >
-                        <option value="Auto">Work it out from my notes</option>
-                        <option value="Phy">Physics (Phy)</option>
-                        <option value="Chem">Chemistry (Chem)</option>
-                        <option value="Math">Mathematics (Math)</option>
-                        <option value="Bio">Biology (Bio)</option>
-                        <option value="CS">Computer Science (CS)</option>
-                        <option value="General">Other</option>
-                      </select>
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { value: "Auto", label: "Auto-detect" },
+                          { value: "Phy", label: "Physics" },
+                          { value: "Chem", label: "Chemistry" },
+                          { value: "Math", label: "Math" },
+                          { value: "Bio", label: "Biology" },
+                          { value: "CS", label: "CS / AI" },
+                        ].map((s) => (
+                          <button
+                            key={s.value}
+                            type="button"
+                            onClick={() => setSubject(s.value)}
+                            className={`cursor-pointer px-3 py-1 rounded-full text-[11px] font-medium transition ${
+                              subject === s.value
+                                ? "bg-[#EFF4EA] text-[#2F4628] border border-[#BBD0AF]"
+                                : "bg-white text-[#5F695B] border border-[#E2E8DC] hover:bg-[#F5F8F2]"
+                            }`}
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1B251A] mb-1.5">
+                      <label className="block text-xs font-semibold text-[#1C221A] mb-1.5">
                         Title{" "}
                         <span className="font-normal text-[#667263]">
                           (optional)
@@ -511,133 +515,71 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
                         placeholder="e.g. Lecture 12: Electrostatics"
-                        className="brutal-input w-full px-3 py-2.5 text-sm text-[#1B251A]"
+                        className="w-full rounded-xl bg-white border border-[#E2E8DC] px-3.5 py-2 text-sm text-[#1C221A] outline-none focus:border-[#4A6143]"
                       />
+                    </div>
+
+                    {/* Live Time Estimate Pill */}
+                    <div className="font-mono text-[10.5px] text-[#4A6143]">
+                      ~{Math.round(
+                        (afterMode === "auto" ? 5 : questionCount) *
+                          (difficulty === "hard" ? 1.5 : difficulty === "medium" ? 1.1 : 0.8)
+                      )}{" "}
+                      min · {afterMode === "auto" ? 5 : questionCount} MCQs (
+                      {afterMode === "auto" ? "medium" : difficulty})
                     </div>
                   </div>
 
-                  {/* Radio option cards */}
-                  <div className="space-y-2.5">
-                    <span className="block text-xs font-semibold text-[#1B251A]">
-                      After the notes are read
-                    </span>
-
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setAfterMode("customize")}
-                        className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                          afterMode === "customize"
-                            ? "border-[#4D6943] bg-[#E9F3E4]/50"
-                            : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                              afterMode === "customize"
-                                ? "border-[#4D6943]"
-                                : "border-[#ACB4B2]"
+                  {/* Questions & Difficulty Control Deck */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#FAFBF7] border border-[#E4E9DF]">
+                    <div>
+                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-[#6A7666] mb-1.5">
+                        Questions
+                      </div>
+                      <div className="flex gap-1.5">
+                        {([5, 8, 10] as const).map((cnt) => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => {
+                              setAfterMode("customize");
+                              setQuestionCount(cnt);
+                            }}
+                            className={`cursor-pointer flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${
+                              questionCount === cnt
+                                ? "bg-[#4A6143] text-white"
+                                : "bg-white border border-[#DCE4D5] text-[#4C5848] hover:bg-[#EFF4EA]"
                             }`}
                           >
-                            {afterMode === "customize" ? (
-                              <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
-                            ) : null}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-[#1B251A]">
-                              Customize questions &amp; difficulty
-                            </p>
-                            <p className="text-xs text-[#667263] mt-0.5">
-                              Choose question count and difficulty level before generating the quiz.
-                            </p>
+                            {cnt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                            {afterMode === "customize" ? (
-                              <div
-                                className="mt-3 flex flex-wrap items-center gap-3"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <div className="flex items-center gap-1">
-                                  {([5, 8, 10] as const).map((cnt) => (
-                                    <span
-                                      key={cnt}
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => setQuestionCount(cnt)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === "Enter" || e.key === " ")
-                                          setQuestionCount(cnt);
-                                      }}
-                                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
-                                        questionCount === cnt
-                                          ? "bg-[#4D6943] text-white border-[#4D6943]"
-                                          : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
-                                      }`}
-                                    >
-                                      {cnt} Qs
-                                    </span>
-                                  ))}
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  {(["easy", "medium", "hard"] as const).map(
-                                    (lvl) => (
-                                      <span
-                                        key={lvl}
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => setDifficulty(lvl)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter" || e.key === " ")
-                                            setDifficulty(lvl);
-                                        }}
-                                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize border cursor-pointer transition-colors ${
-                                          difficulty === lvl
-                                            ? "bg-[#4D6943] text-white border-[#4D6943]"
-                                            : "bg-white text-[#1B251A] border-[#DFE5DA] hover:border-[#4D6943]/40"
-                                        }`}
-                                      >
-                                        {lvl}
-                                      </span>
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setAfterMode("auto")}
-                        className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                          afterMode === "auto"
-                            ? "border-[#4D6943] bg-[#E9F3E4]/50"
-                            : "border-[#DFE5DA] bg-white hover:bg-[#F5F9F2]"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                              afterMode === "auto"
-                                ? "border-[#4D6943]"
-                                : "border-[#ACB4B2]"
+                    <div>
+                      <div className="font-mono text-[9.5px] uppercase tracking-wider text-[#6A7666] mb-1.5">
+                        Difficulty
+                      </div>
+                      <div className="flex gap-1.5">
+                        {(["easy", "medium", "hard"] as const).map((lvl) => (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() => {
+                              setAfterMode("customize");
+                              setDifficulty(lvl);
+                            }}
+                            className={`cursor-pointer flex-1 py-1.5 rounded-lg text-[11px] font-semibold capitalize transition ${
+                              difficulty === lvl
+                                ? "bg-[#21261E] text-white"
+                                : "bg-white border border-[#DCE4D5] text-[#4C5848] hover:bg-[#EFF4EA]"
                             }`}
                           >
-                            {afterMode === "auto" ? (
-                              <span className="h-2 w-2 rounded-full bg-[#4D6943]" />
-                            ) : null}
-                          </span>
-                          <div>
-                            <p className="text-sm font-semibold text-[#1B251A]">
-                              Make the quiz straight away
-                            </p>
-                            <p className="text-xs text-[#667263] mt-0.5">
-                              Auto 5 questions, medium difficulty, instant MCQ quiz.
-                            </p>
-                          </div>
-                        </div>
-                      </button>
+                            {lvl}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
@@ -648,20 +590,27 @@ export function QuizStudio({ isOpen, onClose }: QuizStudioProps) {
                   ) : null}
                 </div>
 
-                {/* Bottom Right Pill CTA (no Public toggle) */}
-                <div className="px-5 py-3.5 border-t border-[#DFE5DA] bg-white flex items-center justify-end gap-2 shrink-0">
+                {/* Tactile Footer with Time Estimate & Dark Pill CTA */}
+                <div className="px-5 py-3.5 border-t border-[#EAEFE6] bg-[#FAFBF7] flex items-center justify-between gap-2 shrink-0">
+                  <span className="font-mono text-[10.5px] text-[#4A6143]">
+                    ~{Math.round(
+                      questionCount *
+                        (difficulty === "hard" ? 1.5 : difficulty === "medium" ? 1.1 : 0.8)
+                    )}{" "}
+                    min · {questionCount} MCQs ({difficulty})
+                  </span>
                   <button
                     type="submit"
                     disabled={
                       isGenerating ||
                       (!topic.trim() && !noteText.trim() && previews.length === 0)
                     }
-                    className="cursor-pointer rounded-full bg-[#4D6943] hover:bg-[#405A37] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-45"
+                    className="cursor-pointer rounded-full bg-[#21261E] hover:bg-[#354230] text-white px-5 py-2 text-xs font-semibold inline-flex items-center gap-2 transition disabled:opacity-45"
                   >
                     {isGenerating ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : null}
-                    {isGenerating ? "Creating quiz..." : "Create quiz"}
+                    {isGenerating ? "Creating quiz…" : "Create Quiz →"}
                   </button>
                 </div>
               </form>
