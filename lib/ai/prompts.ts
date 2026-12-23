@@ -343,6 +343,7 @@ export interface PromptContextOptions {
   chatMemorySummary?: string;
   chatMemoryFacts?: string;
   globalStudentFacts?: string;
+  optimizerOverlay?: string;
 }
 
 export function buildGlobalBasePreamble(options: PromptContextOptions = {}): string {
@@ -382,5 +383,8 @@ export function buildSystemPrompt(
 ): string {
   const preamble = buildGlobalBasePreamble(options);
   const rolePrompt = ROLE_SYSTEM_PROMPTS[role];
-  return `${preamble}\n\n${rolePrompt}`;
+  const overlay = options.optimizerOverlay?.trim();
+  return overlay
+    ? `${preamble}\n\n${rolePrompt}\n\n${overlay}`
+    : `${preamble}\n\n${rolePrompt}`;
 }

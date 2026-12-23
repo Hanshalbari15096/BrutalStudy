@@ -15,6 +15,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  TrendingUp,
   Upload,
   Vibrate,
   VibrateOff,
@@ -35,6 +36,8 @@ import { FlashcardDeck } from "@/components/study/FlashcardDeck";
 import { QuizStudio } from "@/components/study/QuizStudio";
 import { VisualFlashcardStudio } from "@/components/study/VisualFlashcardStudio";
 import { StudyPlanCard } from "@/components/study/StudyPlanCard";
+import { SelfImprovementStudio } from "@/components/optimizer/SelfImprovementStudio";
+import { SelfImproveWidget } from "@/components/optimizer/SelfImproveWidget";
 import { VoiceDuplexOverlay } from "@/components/voice/VoiceDuplexOverlay";
 import {
   STUDY_ROLES,
@@ -490,6 +493,7 @@ export function WorkspaceShell() {
   const [hapticsOn, setHapticsOn] = useState(true);
   const [visualStudioOpen, setVisualStudioOpen] = useState(false);
   const [quizStudioOpen, setQuizStudioOpen] = useState(false);
+  const [optimizerStudioOpen, setOptimizerStudioOpen] = useState(false);
   const seqRef = useRef(0);
   const reduceMotion = useReducedMotion();
 
@@ -746,6 +750,21 @@ export function WorkspaceShell() {
             </span>
           ) : null}
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            setOptimizerStudioOpen(true);
+            setMobileLeftOpen(false);
+          }}
+          className="cursor-pointer w-full rounded-lg hover:bg-[#273224] text-[#CCD7C8] hover:text-[#EEF3E9] px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <TrendingUp className="h-4 w-4 text-[#B6C5AE]" />
+            Self-Improve
+          </span>
+        </button>
       </div>
 
       {/* Recents Section */}
@@ -847,6 +866,8 @@ export function WorkspaceShell() {
       </svg>
       <div className="relative z-10 p-3 flex flex-col gap-3">
       <PomodoroWidget onOpenTodo={() => setRightRailTab("plans")} />
+
+      <SelfImproveWidget onOpenStudio={() => setOptimizerStudioOpen(true)} />
 
       <OpenCodeWidget
         onSendOutputToChat={(ocPrompt, ocOutput, ocModelId) => {
@@ -1269,6 +1290,12 @@ export function WorkspaceShell() {
       <QuizStudio
         isOpen={quizStudioOpen}
         onClose={() => setQuizStudioOpen(false)}
+      />
+
+      {/* Self-Improving Agent Studio */}
+      <SelfImprovementStudio
+        isOpen={optimizerStudioOpen}
+        onClose={() => setOptimizerStudioOpen(false)}
       />
 
       {/* Full-Duplex Multilingual Voice Tutor Overlay */}

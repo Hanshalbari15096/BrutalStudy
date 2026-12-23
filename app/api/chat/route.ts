@@ -18,6 +18,8 @@ import { getOrCreateGuestSession, GUEST_COOKIE_NAME } from "@/lib/auth/guestSess
 import { getOrCreateChat, isUuid } from "@/lib/db/repository";
 import { assembleContextForTurn } from "@/lib/memory/contextAssembler";
 import { runPostTurnMemoryPipeline } from "@/lib/memory/extractor";
+import { getActiveOptimizerOverlay } from "@/lib/optimizer/store";
+import { appendTrace, extractSignalsFromResponse } from "@/lib/optimizer/traces";
 import {
   checkRateLimit,
   extractClientIdentifier,
@@ -161,6 +163,8 @@ export async function POST(req: Request) {
     assembleContextForTurn(session.userId, chatId, latestUserText),
   ]);
 
+  const optimizerInfo = getActiveOptimizerOverlay(role);
+
   const system = buildSystemPrompt(role, {
     preferredLanguage:
       typeof body.preferredLanguage === "string" && body.preferredLanguage.trim()
@@ -169,6 +173,7 @@ export async function POST(req: Request) {
     chatMemorySummary: assembled.chatMemorySummary,
     chatMemoryFacts: assembled.chatMemoryFacts,
     globalStudentFacts: assembled.globalStudentFacts,
+    optimizerOverlay: optimizerInfo.overlayPrompt,
   });
 
   const startedAt = performance.now();
@@ -211,11 +216,39 @@ export async function POST(req: Request) {
     );
   }
 
-  // Non-blocking post-turn persistence, extraction, and Redis cache refresh
+  // Non-blocking post-turn persistence, extraction, Redis cache refresh & optimizer trace logging
   after(async () => {
     const assistantText = await streamFinishPromise;
     if (!assistantText.trim()) return;
     const totalLatencyMs = Math.round(performance.now() - startedAt);
+    const signalsPresent = extractSignalsFromResponse(assistantText);
+    try {
+      appendTrace({
+        runId: `live-${crypto.randomUUID().slice(0, 8)}`,
+        taskId: chatId,
+        split: "live",
+        source: "live_chat",
+        category: role,
+        configHash: optimizerInfo.configHash,
+        versionId: optimizerInfo.versionId,
+        model: routed.modelId,
+        toolCalls: [],
+        signalsPresent,
+        responsePreview: assistantText.slice(0, 220),
+        outcome: signalsPresent.length > 0 ? "success" : "failed",
+        passedChecks: signalsPresent.length,
+        totalChecks: Math.max(signalsPresent.length, 1),
+        failedChecks: signalsPresent.length === 0 ? ["no_pedagogical_signals"] : [],
+        promptTokens: Math.ceil((system.length + latestUserText.length) / 4),
+        completionTokens: Math.ceil(assistantText.length / 4),
+        costUsd: 0,
+        latencyMs: totalLatencyMs,
+        terminationReason: "completed",
+        createdAt: new Date().toISOString(),
+      });
+    } catch {
+      // never break live chat on trace write failure
+    }
     await runPostTurnMemoryPipeline({
       userId: session.userId,
       chatId,
@@ -236,6 +269,8 @@ export async function POST(req: Request) {
     "X-Model-Used": routed.modelId,
     "X-Fallback-Used": routed.fallbackUsed ? "true" : "false",
     "X-TTFT-Ms": String(routed.serverTtftMs),
+    "X-Agent-Version": optimizerInfo.versionId,
+    "X-Agent-Config-Hash": optimizerInfo.configHash,
   };
 
   if (session.isNew) {

@@ -157,6 +157,104 @@
   .brutal-markdown-dark .katex {
     color: #f2f2f2;
   }
+
+  /* Tactile Botanical Self-Improvement Studio */
+  .studio-canvas {
+    font-family: "DM Sans", var(--font-inter), ui-sans-serif, sans-serif;
+    background-color: #f6f7f2;
+    background-image:
+      radial-gradient(circle at 12% 4%, rgba(203, 221, 192, 0.35), transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(244, 228, 200, 0.28), transparent 34%);
+  }
+
+  .font-serif-studio {
+    font-family: "Newsreader", Georgia, Cambria, serif;
+    letter-spacing: -0.02em;
+  }
+
+  .surface-paper-studio {
+    background: #ffffff;
+    border: 1px solid #e4e9df;
+    box-shadow:
+      0 1px 2px rgba(33, 38, 30, 0.03),
+      0 8px 24px -16px rgba(33, 38, 30, 0.1);
+  }
+
+  .surface-dark-studio {
+    background: linear-gradient(160deg, #242a21 0%, #1b2018 100%);
+    border: 1px solid #333e2e;
+    color: #f2f5ee;
+    box-shadow: 0 16px 36px -18px rgba(18, 22, 16, 0.55);
+  }
+
+  .surface-dotgrid-studio {
+    background-color: #f1f4ec;
+    background-image: radial-gradient(#c8d4bf 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  .hw-switch {
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    position: relative;
+    transition: background 0.2s ease;
+  }
+
+  .hw-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .hw-switch.on {
+    background: #4a6143;
+  }
+
+  .hw-switch.on::after {
+    transform: translateX(18px);
+  }
+
+  .hw-switch.off {
+    background: #d4dbd0;
+  }
+
+  input[type="range"].tactile-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e9dc;
+    outline: none;
+  }
+
+  input[type="range"].tactile-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #21261e;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(33, 38, 30, 0.28);
+    cursor: pointer;
+  }
+
+  @keyframes studio-breathe {
+    0%, 100% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(1.22); opacity: 0.45; }
+  }
+
+  .breathe-dot {
+    animation: studio-breathe 2.2s infinite ease-in-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
