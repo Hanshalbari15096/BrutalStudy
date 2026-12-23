@@ -85,7 +85,7 @@ export default function RootLayout({
         <link
           rel="icon"
           type="image/png"
-          href="/logos/pasted-image-1.png"
+          href="/logos/brutalstudy-lizard-favicon.png"
         />
       </head>
       <body className="min-h-dvh bg-canvas text-ink font-sans antialiased selection:bg-[#E9F3E4] selection:text-[#4D6943]">

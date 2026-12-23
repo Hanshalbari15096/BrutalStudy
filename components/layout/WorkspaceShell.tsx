@@ -643,19 +643,15 @@ export function WorkspaceShell() {
     <div className="flex flex-col h-full bg-[#1E291B] text-[#EEF3E9]">
       {/* Brand Row */}
       <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="h-6 w-6 rounded-md bg-[#4F6A47] inline-flex items-center justify-center shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logos/pasted-image-1.png"
-              alt="Logo"
-              width="16"
-              height="16"
-              className="h-4 w-4"
-              draggable={false}
-            />
-          </span>
-          <span className="font-display font-semibold text-sm tracking-tight text-[#EAF0E6]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logos/brutalstudy-lizard-light.png"
+            alt="BrutalStudy Logo"
+            className="h-7 w-auto object-contain shrink-0"
+            draggable={false}
+          />
+          <span className="font-display font-semibold text-base tracking-tight text-[#EAF0E6] truncate">
             BrutalStudy
           </span>
         </div>
