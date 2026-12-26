@@ -930,70 +930,79 @@ export function SelfImprovementStudio({
                 ) : (
                   <>
                     <div className="rounded-2xl bg-[#FAFBF7] border border-[#E6ECE0] px-4 py-3 mb-3.5 overflow-x-auto">
-                      <svg
-                        viewBox={`0 0 ${Math.max(360, versions.length * 95 + 40)} 110`}
-                        className="w-full min-w-[360px] h-28"
-                      >
-                        <line
-                          x1={40}
-                          y1={54}
-                          x2={Math.max(40, (versions.length - 1) * 95 + 40)}
-                          y2={54}
-                          stroke="#4A6143"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                        />
-                        {versions.map((v, idx) => {
-                          const x = 40 + idx * 95;
-                          const isSel = inspectedVersion?.versionId === v.versionId;
-                          const isHead = current?.versionId === v.versionId;
-                          return (
-                            <g
-                              key={v.versionId}
-                              onClick={() => setSelectedVersionIdx(idx)}
-                              className="cursor-pointer"
-                            >
-                              {isHead ? (
-                                <circle
-                                  cx={x}
-                                  cy={54}
-                                  r={14}
-                                  fill="rgba(74,97,67,0.16)"
-                                />
-                              ) : null}
-                              <circle
-                                cx={x}
-                                cy={54}
-                                r={isSel ? 9 : 6.5}
-                                fill={isSel ? "#21261E" : "#FFFFFF"}
-                                stroke="#4A6143"
-                                strokeWidth="2.2"
-                              />
-                              <text
-                                x={x}
-                                y={36}
-                                textAnchor="middle"
-                                fontFamily="JetBrains Mono, monospace"
-                                fontSize="10"
-                                fontWeight={isSel ? "700" : "500"}
-                                fill="#1C221A"
-                              >
-                                {v.versionId}
-                              </text>
-                              <text
-                                x={x}
-                                y={78}
-                                textAnchor="middle"
-                                fontFamily="JetBrains Mono, monospace"
-                                fontSize="8.5"
-                                fill="#687364"
-                              >
-                                {v.devMetrics ? formatPct(v.devMetrics.successRate) : "--"}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
+                      {(() => {
+                        const spacing = 104;
+                        const svgWidth = Math.max(460, (versions.length - 1) * spacing + 96);
+                        return (
+                          <svg
+                            width={svgWidth}
+                            height={132}
+                            viewBox={`0 0 ${svgWidth} 132`}
+                            className="block shrink-0"
+                          >
+                            <line
+                              x1={48}
+                              y1={64}
+                              x2={Math.max(48, (versions.length - 1) * spacing + 48)}
+                              y2={64}
+                              stroke="#4A6143"
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                            {versions.map((v, idx) => {
+                              const x = 48 + idx * spacing;
+                              const isSel = inspectedVersion?.versionId === v.versionId;
+                              const isHead = current?.versionId === v.versionId;
+                              return (
+                                <g
+                                  key={v.versionId}
+                                  onClick={() => setSelectedVersionIdx(idx)}
+                                  className="cursor-pointer"
+                                >
+                                  {isHead ? (
+                                    <circle
+                                      cx={x}
+                                      cy={64}
+                                      r={17}
+                                      fill="rgba(74,97,67,0.18)"
+                                    />
+                                  ) : null}
+                                  <circle
+                                    cx={x}
+                                    cy={64}
+                                    r={isSel ? 11 : 8.5}
+                                    fill={isSel ? "#21261E" : "#FFFFFF"}
+                                    stroke="#4A6143"
+                                    strokeWidth="2.5"
+                                  />
+                                  <text
+                                    x={x}
+                                    y={38}
+                                    textAnchor="middle"
+                                    fontFamily="JetBrains Mono, monospace"
+                                    fontSize="13.5"
+                                    fontWeight={isSel || isHead ? "700" : "600"}
+                                    fill="#1C221A"
+                                  >
+                                    {v.versionId}
+                                  </text>
+                                  <text
+                                    x={x}
+                                    y={100}
+                                    textAnchor="middle"
+                                    fontFamily="JetBrains Mono, monospace"
+                                    fontSize="13"
+                                    fontWeight="600"
+                                    fill="#3B5135"
+                                  >
+                                    {v.devMetrics ? formatPct(v.devMetrics.successRate) : "--"}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </svg>
+                        );
+                      })()}
                     </div>
 
                     {inspectedVersion ? (

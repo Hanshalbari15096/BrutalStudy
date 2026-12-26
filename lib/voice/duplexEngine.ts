@@ -60,6 +60,7 @@ export class VoiceDuplexEngine {
   private micStream: MediaStream | null = null;
   private captureCtx: AudioContext | null = null;
   private playbackCtx: AudioContext | null = null;
+  private playbackBus: AudioNode | null = null;
   private analyser: AnalyserNode | null = null;
   private workletNode: AudioWorkletNode | null = null;
   private activeSources = new Set<AudioBufferSourceNode>();
@@ -159,12 +160,13 @@ export class VoiceDuplexEngine {
 
     const source = this.playbackCtx.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.playbackCtx.destination);
+    // Route through smoothed compressor bus to prevent sudden high/low volume jumps
+    source.connect(this.playbackBus ?? this.playbackCtx.destination);
 
     const now = this.playbackCtx.currentTime;
-    // 60ms initial jitter buffer when starting a fresh burst prevents stutter/popping
-    const isFreshBurst = this.nextPlayTime <= now;
-    const startAt = isFreshBurst ? now + 0.06 : this.nextPlayTime;
+    // 180ms initial jitter buffer on fresh bursts prevents choppy/glitchy playback over Wi-Fi
+    const isFreshBurst = this.nextPlayTime <= now + 0.01;
+    const startAt = isFreshBurst ? now + 0.18 : this.nextPlayTime;
     this.nextPlayTime = startAt + buffer.duration;
 
     if (!this.isAssistantSpeaking) {
@@ -321,7 +323,8 @@ export class VoiceDuplexEngine {
           channelCount: 1,
           echoCancellation: true,
           noiseSuppression: true,
-          autoGainControl: true,
+          // Disable AGC to stop Chrome/Windows from pumping volume high and low
+          autoGainControl: false,
         },
       });
 
@@ -341,6 +344,16 @@ export class VoiceDuplexEngine {
       } catch {
         this.playbackCtx = new AudioContext();
       }
+
+      // Smooth output dynamics so tutor volume stays even (no sudden high/low swings)
+      const compressor = this.playbackCtx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.01;
+      compressor.release.value = 0.18;
+      compressor.connect(this.playbackCtx.destination);
+      this.playbackBus = compressor;
 
       if (this.captureCtx.state === "suspended") {
         void this.captureCtx.resume();
@@ -557,6 +570,7 @@ export class VoiceDuplexEngine {
         // ignore
       }
       this.playbackCtx = null;
+      this.playbackBus = null;
     }
 
     this.analyser = null;

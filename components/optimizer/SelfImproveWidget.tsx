@@ -144,32 +144,32 @@ export function SelfImproveWidget({ onOpenStudio }: SelfImproveWidgetProps) {
       </div>
 
       {expanded ? (
-        <div className="p-3.5">
-          {/* 3-Column Telemetry Grid */}
-          <div className="grid grid-cols-3 gap-2 mb-3">
-            <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase tracking-wider text-[#687364]">
+        <div className="p-4">
+          {/* 3-Column High-Impact Telemetry Grid */}
+          <div className="grid grid-cols-3 gap-2.5 mb-3.5">
+            <div className="min-w-0 rounded-xl bg-[#F4F8F1] border border-[#D4E2CE] px-3 py-2.5 text-center">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#4A6143]">
                 Held-Out
               </div>
-              <div className="font-display font-semibold text-[20px] leading-tight text-[#2B4225] tabular-nums">
+              <div className="font-serif-studio font-semibold text-[32px] xl:text-[36px] leading-none text-[#1E3519] tabular-nums mt-1">
                 {heldOutPct !== null ? `${heldOutPct}%` : "--"}
               </div>
             </div>
 
-            <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase tracking-wider text-[#687364]">
+            <div className="min-w-0 rounded-xl bg-[#FAFBF7] border border-[#E2E8DC] px-3 py-2.5 text-center">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5F695B]">
                 Failures
               </div>
-              <div className="font-display font-semibold text-[20px] leading-tight text-[#1C221A] tabular-nums">
+              <div className="font-serif-studio font-semibold text-[30px] xl:text-[34px] leading-none text-[#1C221A] tabular-nums mt-1">
                 {baseFails > 0 ? `${baseFails}→${currFails}` : currFails || "--"}
               </div>
             </div>
 
-            <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase tracking-wider text-[#687364]">
+            <div className="min-w-0 rounded-xl bg-[#EFF4EA] border border-[#CCD9C2] px-3 py-2.5 text-center">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#3B5135]">
                 PS02 Gate
               </div>
-              <div className="font-display font-semibold text-[20px] leading-tight text-[#4A6143] tabular-nums">
+              <div className="font-serif-studio font-semibold text-[32px] xl:text-[36px] leading-none text-[#2D4427] tabular-nums mt-1">
                 {passedCount}/{totalCount}
               </div>
             </div>

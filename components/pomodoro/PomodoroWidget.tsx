@@ -189,7 +189,7 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
 
       {/* Watch-Inspired Radial Chronometer Dial */}
       <div className="relative">
-        <svg viewBox="0 0 172 172" className="w-40 h-40">
+        <svg viewBox="0 0 172 172" className="w-56 h-56 xl:w-64 xl:h-64">
           {ticks.map((i) => {
             const a = ((i * 15 - 90) * Math.PI) / 180;
             const x1 = cx + 76 * Math.cos(a);
@@ -232,20 +232,20 @@ export function PomodoroWidget({ onOpenTodo }: PomodoroWidgetProps) {
           <text
             data-testid="pomodoro-clock"
             x={cx}
-            y={cy + 3}
+            y={cy + 4}
             textAnchor="middle"
             fontFamily="Newsreader, Georgia, serif"
-            fontSize="33"
+            fontSize="36"
             fill="#1C221A"
           >
             {formatMs(remainingMs)}
           </text>
           <text
             x={cx}
-            y={cy + 20}
+            y={cy + 22}
             textAnchor="middle"
             fontFamily="JetBrains Mono, monospace"
-            fontSize="8"
+            fontSize="8.5"
             fill="#4A6143"
           >
             {subLabel}
