@@ -20,6 +20,10 @@
   --color-accent-jugaad: #1E291B;
   --color-accent-voice: #3F5A3C;
 
+  /* Self-hosted via @fontsource-variable (npm) — no build-time Google Fonts fetch. */
+  --font-inter: "Inter Variable";
+  --font-jetbrains-mono: "JetBrains Mono Variable";
+
   --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;

@@ -41,6 +41,13 @@ export async function GET() {
 
     const liveTracesCount = allTraces.filter((t) => t.source === "live_chat").length;
 
+    let metaUsage;
+    try {
+      metaUsage = await getOptimizerStorage().getMetaUsageSummary();
+    } catch {
+      metaUsage = null;
+    }
+
     return NextResponse.json({
       currentVersion: current,
       versions,
@@ -49,6 +56,7 @@ export async function GET() {
       failurePatterns,
       ps02Report: await buildPs02Report(),
       gate: DEFAULT_PROMOTION_GATE,
+      metaUsage,
       stats: {
         totalVersions: versions.length,
         totalTraces: allTraces.length,

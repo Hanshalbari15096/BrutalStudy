@@ -45,6 +45,8 @@ export interface OptimizerTrace {
   terminationReason: string;
   /** LLM-as-a-Judge semantic-correctness verdict (live mode only). */
   judgeVerdict?: TraceJudgeVerdict | null;
+  /** True when the judge was enabled but failed/timed out/unparseable — proves semantic evaluation was attempted. */
+  judgeSkipped?: boolean;
   providerError?: string;
   createdAt: string;
 }

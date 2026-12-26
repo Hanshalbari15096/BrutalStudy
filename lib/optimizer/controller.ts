@@ -19,6 +19,7 @@ import {
   updateVersionMetrics,
   type AgentVersion,
 } from "./store";
+import { getOptimizerStorage, type MetaUsageSummary } from "./storage";
 import { appendTrace, type OptimizerTrace } from "./traces";
 
 export interface PromotionGate {
@@ -157,14 +158,31 @@ export interface LoopRunResult {
   startedFromVersion: string;
   finalVersion: AgentVersion;
   iterations: IterationReport[];
+  /** Agent-side totals across ALL benchmark executions (dev + held-out + unseen). */
   totalTokensUsed: number;
   totalCostUsd: number;
+  /** Optimizer's own meta-LLM spend (diagnose/propose/judge) during this loop run. */
+  optimizationOverhead: { totalTokens: number; costUsd: number };
+  /** Agent + optimization overhead combined. */
+  grandTotalCostUsd: number;
   stoppedReason: string;
   mode: ExecutionMode;
   judgeEnabled: boolean;
   failureMode: "llm_diagnoser" | "heuristic_fallback" | "none_needed";
   candidateMode: "llm" | "heuristic" | "none";
   splits: typeof BENCHMARK_SPLIT_SIZES;
+}
+
+function emptyMetaSummary(): MetaUsageSummary {
+  return { calls: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0, byPhase: {} };
+}
+
+async function snapshotMetaUsage(): Promise<MetaUsageSummary> {
+  try {
+    return await getOptimizerStorage().getMetaUsageSummary();
+  } catch {
+    return emptyMetaSummary();
+  }
 }
 
 export async function runAutonomousOptimizationLoop(options?: {
@@ -181,6 +199,7 @@ export async function runAutonomousOptimizationLoop(options?: {
   const unseenCheck = options?.unseenCheck ?? true;
   const heldoutRegressionLimit = options?.heldoutRegressionLimit ?? 0.1;
   const mode = resolveExecutionMode(options?.mode);
+  const metaUsageStart = await snapshotMetaUsage();
 
   let current = await ensureBaselineVersion();
   const startedFromVersion = current.versionId;
@@ -336,6 +355,8 @@ export async function runAutonomousOptimizationLoop(options?: {
           mode,
         });
         heldoutBaselineMetrics = hb.metrics;
+        totalTokensUsed += hb.metrics.totalTokens;
+        totalCostUsd += hb.metrics.totalCostUsd;
         await updateVersionMetrics(current.versionId, { heldoutMetrics: hb.metrics });
       }
       const hc = await evaluateConfigOnSplit({
@@ -346,6 +367,8 @@ export async function runAutonomousOptimizationLoop(options?: {
         mode,
       });
       heldoutMetrics = hc.metrics;
+      totalTokensUsed += hc.metrics.totalTokens;
+      totalCostUsd += hc.metrics.totalCostUsd;
 
       if (
         heldoutMetrics.successRate + heldoutRegressionLimit <
@@ -398,7 +421,12 @@ export async function runAutonomousOptimizationLoop(options?: {
       totalTokensUsed += uc.metrics.totalTokens;
       totalCostUsd += uc.metrics.totalCostUsd;
 
-      if (uc.metrics.successRate + heldoutRegressionLimit < unseenBaselineMetrics.successRate) {
+      // Unseen-domain regression BLOCKS promotion (same contract as held-out):
+      // a candidate that only wins by overfitting dev patterns must not ship.
+      if (
+        uc.metrics.successRate + heldoutRegressionLimit <
+        unseenBaselineMetrics.successRate
+      ) {
         await logExperimentEvent({
           event: "unseen_regression",
           iteration: i,
@@ -406,6 +434,18 @@ export async function runAutonomousOptimizationLoop(options?: {
           unseenSuccess: uc.metrics.successRate,
           baselineUnseen: unseenBaselineMetrics.successRate,
         }).catch(() => undefined);
+        stoppedReason = "unseen_regression";
+        iterations.push({
+          iteration: i,
+          baseVersion: current.versionId,
+          baselineSuccess: currentEval.metrics.successRate,
+          candidatesTested: tested,
+          promotedVersion: null,
+          promotedSuccess: null,
+          targetPattern: best.candidate.targetPattern,
+          stopReason: stoppedReason,
+        });
+        break;
       }
     }
 
@@ -438,12 +478,24 @@ export async function runAutonomousOptimizationLoop(options?: {
     }
   }
 
+  // Optimization-overhead spend during THIS loop run (diagnose/propose/judge),
+  // from the meta-usage ledger delta — agent cost above is separate.
+  const metaUsageEnd = await snapshotMetaUsage();
+  const optimizationOverhead = {
+    totalTokens: Math.max(0, metaUsageEnd.totalTokens - metaUsageStart.totalTokens),
+    costUsd: Number(
+      Math.max(0, metaUsageEnd.costUsd - metaUsageStart.costUsd).toFixed(6)
+    ),
+  };
+
   return {
     startedFromVersion,
     finalVersion: current,
     iterations,
     totalTokensUsed,
     totalCostUsd: Number(totalCostUsd.toFixed(6)),
+    optimizationOverhead,
+    grandTotalCostUsd: Number((totalCostUsd + optimizationOverhead.costUsd).toFixed(6)),
     stoppedReason,
     mode,
     judgeEnabled: mode === "live" && isJudgeEnabled(),

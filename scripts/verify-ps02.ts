@@ -99,23 +99,39 @@ async function main(): Promise<void> {
     `[PASS] 5. Benchmarks: ${getBenchmarkTasks("dev").length} dev / ${heldoutTasks.length} held-out / ${unseenTasks.length} unseen-domain`
   );
 
-  // 6. Graceful degradation: a live request with no provider degrades honestly
-  if (!LIVE) {
-    const liveTask = getBenchmarkTasks("dev")[0];
-    const degraded = await executeTask({
-      task: liveTask,
-      config: base,
-      versionId: null,
-      mode: "live",
-    });
-    assert.equal(degraded.executionMode, "sim");
-    assert.equal(degraded.simFallback, true);
-    assert.ok(degraded.providerError, "Degraded trace must disclose why");
-    const simTrace = simulateTaskExecution(liveTask, base, null);
-    assert.equal(simTrace.executionMode, "sim");
-    assert.ok(simTrace.promptTokens > 0 && simTrace.costUsd >= 0);
-    console.log("[PASS] 6. Live runner degrades to simulator with explicit disclosure");
-  }
+// 6. Live-mode contract: provider failures produce honest ERROR traces —
+// simulation is reserved strictly for explicit mode:"sim".
+if (!LIVE) {
+  const liveTask = getBenchmarkTasks("dev")[0];
+  const errored = await executeTask({
+    task: liveTask,
+    config: base,
+    versionId: null,
+    mode: "live",
+  });
+  assert.equal(errored.executionMode, "live");
+  assert.equal(errored.outcome, "error");
+  assert.equal(errored.simFallback, false);
+  assert.ok(errored.providerError, "Error trace must disclose why");
+  assert.ok(
+    errored.failedChecks.includes("provider_error") ||
+      errored.failedChecks.includes("provider_unavailable"),
+    "Error trace must mark the provider failure"
+  );
+  assert.equal(errored.promptTokens, 0, "Failed live runs must not fabricate tokens");
+
+  const simTrace = await executeTask({
+    task: liveTask,
+    config: base,
+    versionId: null,
+    mode: "sim",
+  });
+  assert.equal(simTrace.executionMode, "sim");
+  assert.ok(simTrace.promptTokens > 0 && simTrace.costUsd >= 0);
+  console.log(
+    "[PASS] 6. Live provider failures recorded as error traces; sim reserved for explicit sim mode"
+  );
+}
 
   // 7. Autonomous optimization loop (dev -> diagnose -> propose -> gate -> held-out -> promote)
   const baseline = await ensureBaselineVersion();

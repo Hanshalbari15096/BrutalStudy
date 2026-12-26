@@ -365,24 +365,16 @@ export async function generateCandidates(
     if (result.ok) {
       const parsed = extractJsonFromLlmText(result.text);
       if (Array.isArray(parsed) && parsed.length > 0) {
+        const items = parsed as Array<Record<string, unknown>>;
         const candidates: OptimizationCandidate[] = [];
         const seenHashes = new Set<string>();
         const seenSurfaces = new Set<string>();
 
-        // Prefer diversity across strategy surfaces before filling remaining slots.
-        const ordered = [
-          ...(parsed as Array<Record<string, unknown>>).sort((a, b) => {
-            const aNew = !seenSurfaces.has(String(a.strategyType ?? ""));
-            const bNew = !seenSurfaces.has(String(b.strategyType ?? ""));
-            if (aNew !== bNew) return aNew ? -1 : 1;
-            return 0;
-          }),
-        ];
-
-        for (const item of ordered) {
-          if (candidates.length >= maxCandidates) break;
+        const buildFromItem = (
+          item: Record<string, unknown>
+        ): OptimizationCandidate | null => {
           const changes = item.changes as AgentConfigChanges | undefined;
-          if (!changes || typeof changes !== "object") continue;
+          if (!changes || typeof changes !== "object") return null;
 
           const strategyType = STRATEGY_TYPES.includes(
             String(item.strategyType ?? "") as CandidateStrategyType
@@ -400,10 +392,28 @@ export async function generateCandidates(
             String(item.expectedCost ?? "Slight token cost increase."),
             strategyType
           );
-          if (!cand) continue; // rejected by bounded validation
-          if (seenHashes.has(cand.configHash)) continue; // near-duplicate
+          if (!cand) return null; // rejected by bounded validation
+          return cand;
+        };
+
+        // Pass 1: prefer ONE candidate per distinct strategy surface so the
+        // evaluated set covers prompt edits, tool tweaks, guardrails, etc.
+        for (const item of items) {
+          if (candidates.length >= maxCandidates) break;
+          const cand = buildFromItem(item);
+          if (!cand || seenHashes.has(cand.configHash)) continue;
+          if (seenSurfaces.has(cand.strategyType)) continue;
+          seenSurfaces.add(cand.strategyType);
           seenHashes.add(cand.configHash);
-          seenSurfaces.add(strategyType);
+          candidates.push(cand);
+        }
+
+        // Pass 2: fill any remaining slots with the best leftover proposals.
+        for (const item of items) {
+          if (candidates.length >= maxCandidates) break;
+          const cand = buildFromItem(item);
+          if (!cand || seenHashes.has(cand.configHash)) continue;
+          seenHashes.add(cand.configHash);
           candidates.push(cand);
         }
 
