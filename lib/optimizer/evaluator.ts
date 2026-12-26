@@ -12,6 +12,17 @@ export interface EvalMetrics {
   totalCostUsd: number;
   costPerSuccessUsd: number | null;
   meanLatencyMs: number;
+  /** LLM-as-a-Judge semantic gate (live mode) — null mean when judge unavailable. */
+  judge?: {
+    enabled: boolean;
+    scoredCount: number;
+    meanScore: number | null;
+    passRate: number | null;
+  };
+  /** How the traces were produced. */
+  executionMode?: "live" | "sim" | "mixed";
+  /** Count of live tasks that degraded to the deterministic simulator. */
+  simFallbackCount?: number;
 }
 
 export interface TaskEvaluationOutcome {
@@ -67,7 +78,10 @@ export function scoreTaskTrace(
 export function computeMetrics(
   split: BenchmarkSplit,
   tasks: StudyBenchmarkTask[],
-  traces: OptimizerTrace[]
+  traces: OptimizerTrace[],
+  options?: {
+    judgeEnabled?: boolean;
+  }
 ): EvalMetrics {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const catScores = new Map<StudyRoleId, boolean[]>();
@@ -76,6 +90,12 @@ export function computeMetrics(
   let totalTokens = 0;
   let totalCostUsd = 0;
   let totalLatencyMs = 0;
+  let judgeScoredCount = 0;
+  let judgeScoreSum = 0;
+  let judgePassedCount = 0;
+  let liveCount = 0;
+  let simCount = 0;
+  let simFallbackCount = 0;
 
   for (const trace of traces) {
     const passed = trace.outcome === "success";
@@ -83,6 +103,15 @@ export function computeMetrics(
     totalTokens += trace.promptTokens + trace.completionTokens;
     totalCostUsd += trace.costUsd;
     totalLatencyMs += trace.latencyMs;
+
+    if (trace.judgeVerdict) {
+      judgeScoredCount += 1;
+      judgeScoreSum += trace.judgeVerdict.score;
+      if (trace.judgeVerdict.score >= trace.judgeVerdict.threshold) judgePassedCount += 1;
+    }
+    if (trace.executionMode === "live") liveCount += 1;
+    else simCount += 1;
+    if (trace.simFallback) simFallbackCount += 1;
 
     const task = byId.get(trace.taskId);
     if (task) {
@@ -100,6 +129,7 @@ export function computeMetrics(
   }
 
   const count = traces.length;
+  const judgeEnabled = options?.judgeEnabled ?? false;
   return {
     split,
     tasksEvaluated: count,
@@ -111,5 +141,22 @@ export function computeMetrics(
     costPerSuccessUsd:
       tasksPassed > 0 ? Number((totalCostUsd / tasksPassed).toFixed(6)) : null,
     meanLatencyMs: count > 0 ? Math.round(totalLatencyMs / count) : 0,
+    judge: judgeEnabled
+      ? {
+          enabled: true,
+          scoredCount: judgeScoredCount,
+          meanScore: judgeScoredCount > 0 ? Number((judgeScoreSum / judgeScoredCount).toFixed(3)) : null,
+          passRate: judgeScoredCount > 0 ? Number((judgePassedCount / judgeScoredCount).toFixed(4)) : null,
+        }
+      : { enabled: false, scoredCount: 0, meanScore: null, passRate: null },
+    executionMode:
+      count === 0
+        ? undefined
+        : liveCount > 0 && simCount === 0
+          ? "live"
+          : simCount > 0 && liveCount === 0
+            ? "sim"
+            : "mixed",
+    simFallbackCount,
   };
 }

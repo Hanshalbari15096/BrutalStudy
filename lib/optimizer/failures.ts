@@ -1,43 +1,24 @@
 import type { StudyBenchmarkTask } from "./benchmarks";
 import type { OptimizerTrace } from "./traces";
+import { diagnoseFailuresWithLlm } from "./diagnoser";
+import {
+  FAILURE_TAXONOMY,
+  type FailureDiagnosis,
+  type FailurePattern,
+  type FailureTaxonomyLabel,
+} from "./failureTaxonomy";
 
-export const FAILURE_TAXONOMY = [
-  "wrong_tool_selected",
-  "missing_verification",
-  "missing_memory_grounding",
-  "poor_planning_or_incomplete_execution",
-  "passive_dump_instead_of_recall",
-  "failed_to_use_rubric",
-  "formatting_or_latex_error",
-  "missing_exam_triage",
-  "timeout_or_resource_limit",
-  "general_failure",
-] as const;
-
-export type FailureTaxonomyLabel = (typeof FAILURE_TAXONOMY)[number];
-
-export interface FailureDiagnosis {
-  runId: string;
-  taskId: string;
-  taxonomyLabel: FailureTaxonomyLabel;
-  pattern: string;
-  evidence: string[];
-  confidence: number;
-  hypothesis: string;
-}
-
-export interface FailurePattern {
-  pattern: string;
-  taxonomyLabel: FailureTaxonomyLabel;
-  count: number;
-  taskIds: string[];
-  exampleRunIds: string[];
-}
+export { FAILURE_TAXONOMY };
+export type { FailureDiagnosis, FailurePattern, FailureTaxonomyLabel };
 
 export function classifyFailure(
   trace: OptimizerTrace,
   task: StudyBenchmarkTask
 ): FailureDiagnosis | null {
+  // Deterministic heuristic classifier — now the OFFLINE FALLBACK path only.
+  // The primary path is the LLM diagnoser (see analyzeFailures / diagnoser.ts),
+  // which inspects raw failed traces and produces structured root causes over
+  // the open taxonomy without hardcoding failedChecks-string mappings.
   if (trace.outcome === "success") return null;
 
   const base = { runId: trace.runId, taskId: trace.taskId };
@@ -153,13 +134,35 @@ export function classifyFailure(
   };
 }
 
-export function analyzeFailures(
+/**
+ * Analyzes failed traces and returns structured diagnoses.
+ *
+ * Flaw-2 fix: LLM diagnoser is the primary path — it inspects raw failed
+ * traces (prompt, tool calls, output, failed checks) and returns structured
+ * root causes. Falls back to the deterministic heuristic classifier only
+ * when no provider is configured, the caller forced sim mode, or the
+ * diagnoser call fails.
+ */
+export async function analyzeFailures(
   tasks: StudyBenchmarkTask[],
-  traces: OptimizerTrace[]
-): FailureDiagnosis[] {
+  traces: OptimizerTrace[],
+  options?: { allowLlm?: boolean }
+): Promise<FailureDiagnosis[]> {
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const diagnoses: FailureDiagnosis[] = [];
+  const failedTraces = traces.filter((t) => t.outcome !== "success");
 
+  if (failedTraces.length === 0) return [];
+
+  if (options?.allowLlm !== false) {
+    try {
+      const llmResult = await diagnoseFailuresWithLlm(tasks, failedTraces);
+      if (llmResult) return llmResult.diagnoses;
+    } catch {
+      // fall through to heuristics
+    }
+  }
+
+  const diagnoses: FailureDiagnosis[] = [];
   for (const trace of traces) {
     const task = byId.get(trace.taskId);
     if (!task) continue;

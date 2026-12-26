@@ -23,7 +23,7 @@ BrutalStudy is an AI-powered study workspace built around a **closed-loop self-e
 
 ## ✨ Key Features
 
-- **Autonomous Self-Improving Agent (PS02)** — Closed feedback loop (`Benchmark → Trace → Evaluate → Diagnose → Optimize → Gate → Promote / Rollback`) with immutable SHA-256-hashed `AgentConfig` versions and redacted trace storage
+- **Autonomous Self-Improving Agent (PS02)** — Closed feedback loop (`Benchmark → Trace → Evaluate → Diagnose → Optimize → Gate → Promote / Rollback`) running on **real LLM execution** (real tool calls, provider-reported tokens, live latency) with immutable SHA-256-hashed `AgentConfig` versions, redacted trace storage via a **Supabase-backed storage adapter** (local `.optimizer/` fallback for dev), an **LLM failure diagnoser + meta-optimizer** for candidate strategies, a temperature-0 **LLM-as-a-Judge** semantic gate, and a live-traffic **health guard with auto-rollback**
 - **Self-Improving Agent Studio** — Tactile botanical dashboard with the **Living Orbit** loop dial, **5-Petal Readiness Compass** radar, **Policy Switchboard**, **Failure Specimen Tray**, **Botanical Version Lineage**, **Horizon Convergence Ribbon**, **Token & Yield Ledger**, and **Dark Studio Trace Waveform**
 - **Sunlit Companion HUD Widget** — Collapsible live right-rail widget showing Held-Out score, recurring failure reduction, `PS02 Gate X/5`, and one-click **Run Optimization** / **Rollback**
 - **Multi-Role AI Study Chat** — Switch via header or slash commands: **Doubt Solver** (`/doubt`), **Study Planner** (`/plan`), **Revision Coach** (`/revise`), **Assignment Grader** (`/grade`), **Explainer** (`/explain`), **Jugaad Mode** (`/jugaad`), and **Voice Tutor** (`/voice`)
@@ -69,10 +69,29 @@ Student Browser (Next.js 15 / React 19 / Tailwind CSS v4)
 ```
 
 ### Safety Rules
-- The optimizer may edit **only** bounded `AgentConfig` fields (prompt additions, tool priority/descriptions, workflow flags, temperature).
-- The evaluator, benchmarks, and `ALLOWED_STUDY_TOOLS` allowlist live outside `AgentConfig` and can never be modified by the optimizer.
-- Held-out tasks are used **solely** as a finalist regression gate and are never fed back into candidate generation.
-- Every trace is redacted before hitting `.optimizer/traces.jsonl`.
+- The optimizer may edit **only** bounded `AgentConfig` fields (prompt additions, tool priority/descriptions, workflow flags, temperature — all validated by `validateAgentConfig()` with a 4000-char prompt cap).
+- The evaluator, benchmarks, and `ALLOWED_STUDY_TOOLS` allowlist live outside `AgentConfig` and can never be modified by the optimizer — including by the meta-optimizer LLM (its proposals pass through the same bounded validation and are dropped when out of scope).
+- Held-out and unseen-domain tasks are used **solely** as regression gates and are never fed back into candidate generation.
+- Every trace is redacted via `redactSecrets()` before being persisted to the storage adapter (Supabase Postgres in production, `.optimizer/` locally).
+
+### PS02 Execution Modes & Persistence
+| Concern | Behavior |
+| :--- | :--- |
+| Benchmark execution | `executeTask()` sends benchmark prompts + the active AgentConfig overlay + real tool schemas to the configured provider, capturing actual tool calls, provider token usage, and latency. `simulateTaskExecution()` is retained **only** as a deterministic offline simulator for unit tests; sim-produced traces are always flagged `executionMode: "sim"`. |
+| Graceful degradation | If no provider is configured (or the provider dies before producing output), live runs degrade to the simulator **with explicit disclosure** (`simFallback: true`, `providerError`). |
+| Failure diagnosis | An **LLM diagnoser** inspects raw failed traces (prompt, tool calls, output, failed checks) and returns structured root causes over the open taxonomy; the deterministic classifier remains as a logged offline fallback. |
+| Candidate generation | A **meta-optimizer LLM** proposes 2–3 diverse strategies (prompt/few-shot edits, tool description/priority tweaks, workflow guardrails); every proposal is validated through `withConfigChanges()` bounds. |
+| Evaluation fidelity | Deterministic tool/format checks are paired with a temperature-0 **LLM-as-a-Judge** semantic-correctness gate — a hallucinated-but-formatted answer no longer passes. |
+| Cost accounting | Agent inference cost (benchmark + live chat) and optimization overhead cost (diagnoser, meta-optimizer, judge) are computed from provider-reported tokens against a real per-model pricing map and reported **separately** in `Ps02EvaluationReport`. |
+| Persistence | Versions, traces, experiment history, and meta-usage live in Supabase Postgres (`supabase/migrations/20251226000000_ps02_optimizer_state.sql`) via the storage adapter; `.optimizer/` files remain a local-dev fallback only — never used on Vercel. |
+| Closed loop over live traffic | After each chat turn an online **health guard** watches recent live traces for the promoted version; sustained failure/error/latency spikes auto-revert `current` to its parent and log an `auto_rollback` event. |
+
+| Env var | Default | Purpose |
+| :--- | :--- | :--- |
+| `OPTIMIZER_STORAGE` | `auto` | `supabase` / `file` / `auto` (Supabase when configured) |
+| `OPTIMIZER_EXECUTION_MODE` | `auto` | `live` / `sim` / `auto` (live when a provider is configured) |
+| `OPTIMIZER_JUDGE` | `auto` | `off` disables the LLM-as-a-Judge gate |
+| `OPTIMIZER_META_MODEL` | *(primary chain)* | Explicit model route for diagnoser/meta-optimizer/judge calls |
 
 ---
 
@@ -88,6 +107,10 @@ Verified end-to-end via `scripts/verify-ps02.ts` and the Python reference suite 
 | Held-out unseen task success | **0% → 100% (`+100%`)** |
 | Recurring failures reduced | **12 → 0 (`-100%`)** |
 | Iterations required | **7 promotions** across **16 candidate tests** (8 iterations) |
+| Storage adapter backend | **file** locally without Supabase env vars; **supabase** in production (Vercel-safe) |
+| Real cost accounting | 1000 in + 500 out on `gemini-2.5-flash` → **$0.00155** from the pricing map (never hardcoded $0) |
+| Benchmarks | **12 dev / 16 held-out / 8 unseen-domain** tasks (unseen split = adversarial, ambiguous & OOD prompts) |
+| Online health guard | Synthetic 100% live-failure streak triggers **auto-rollback** + `auto_rollback` event |
 | Generalization to unseen tasks | **0% dev/held-out delta gap** |
 | Traces with intermediate outputs | **252 / 252 recorded** |
 | Token consumption & cost tracking | **1,48,822 tokens · $0.2976** across benchmark runs |
@@ -126,7 +149,8 @@ Verified end-to-end via `scripts/verify-ps02.ts` and the Python reference suite 
 │   └── voice/                    # Full-duplex & Push-to-Talk voice overlay
 ├── lib/
 │   ├── optimizer/                # Native TypeScript PS02 engine (config, benchmarks, traces,
-│   │                             # evaluator, failures, optimizer, store, controller, report)
+│   │                             # evaluator, failures, diagnoser, optimizer, runner, judge,
+│   │                             # pricing, storage, health, store, controller, report)
 │   ├── ai/                       # Prompts, multi-provider router, tools, OmniRoute & FCC clients
 │   ├── db/                       # Supabase + Redis repositories with in-memory fallback
 │   ├── memory/                   # 3-tier context assembler & post-turn fact extractor
@@ -197,9 +221,9 @@ pytest -q
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/optimizer/status` | Active version, version list, failure patterns, history, traces & PS02 report |
-| `POST` | `/api/optimizer/evaluate` | Evaluate active version on `dev` or `heldout` benchmark split |
-| `POST` | `/api/optimizer/optimize` | Run the autonomous closed-loop optimizer with promotion gate & held-out check |
-| `GET` | `/api/optimizer/report` | Generate the 5-metric PS02 evaluation report |
+| `POST` | `/api/optimizer/evaluate` | Evaluate active version on `dev`, `heldout`, or `unseen` benchmark split (body: `{ split, mode? }`) |
+| `POST` | `/api/optimizer/optimize` | Run the autonomous closed-loop optimizer with promotion gate, held-out + unseen checks (body: `{ mode?: "live" \| "sim" \| "auto", maxIterations? }`) |
+| `GET` | `/api/optimizer/report` | Generate the PS02 evaluation report (7 criteria incl. real-LLM execution & judge) |
 | `POST` | `/api/optimizer/rollback` | Revert active pointer to the previous known-good version |
 
 ### Core Study Workspace
@@ -229,8 +253,8 @@ pytest -q
 ## 🔒 Security and Privacy
 
 - Never commit `.env`, `.env.local`, or API keys.
-- All benchmark and live-chat traces pass through `redactSecrets()` before being appended to `.optimizer/traces.jsonl`.
-- Runtime optimization state (`.optimizer/`) is gitignored by default.
+- All benchmark and live-chat traces pass through `redactSecrets()` before being persisted (Supabase in production, `.optimizer/traces.jsonl` locally).
+- Runtime optimization state (`.optimizer/`) is gitignored by default; on Vercel the Supabase storage adapter is mandatory (the project filesystem is read-only).
 
 ---
 

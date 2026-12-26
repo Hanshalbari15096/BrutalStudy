@@ -1,9 +1,17 @@
 import crypto from "node:crypto";
-import { getBenchmarkTasks, type BenchmarkSplit, type StudyBenchmarkTask } from "./benchmarks";
+import {
+  BENCHMARK_SPLIT_SIZES,
+  getBenchmarkTasks,
+  type BenchmarkSplit,
+  type StudyBenchmarkTask,
+} from "./benchmarks";
 import { computeConfigHash, type AgentConfig } from "./config";
-import { computeMetrics, scoreTaskTrace, type EvalMetrics } from "./evaluator";
-import { analyzeFailures, groupFailurePatterns } from "./failures";
+import { computeMetrics, type EvalMetrics } from "./evaluator";
+import { analyzeFailures, groupFailurePatterns, type FailurePattern } from "./failures";
 import { generateCandidates } from "./optimizer";
+import { executeTask, type ExecutionMode } from "./runner";
+import { isJudgeEnabled } from "./judge";
+import { isOptimizerLlmAvailable } from "./llm";
 import {
   ensureBaselineVersion,
   logExperimentEvent,
@@ -11,7 +19,7 @@ import {
   updateVersionMetrics,
   type AgentVersion,
 } from "./store";
-import { appendTrace, type OptimizerTrace, type TraceToolCall } from "./traces";
+import { appendTrace, type OptimizerTrace } from "./traces";
 
 export interface PromotionGate {
   minSuccessDelta: number;
@@ -20,11 +28,13 @@ export interface PromotionGate {
   maxMeanLatencyMs: number;
 }
 
+// Live LLM execution with tools averages multi-second latencies; the gate is
+// calibrated for that reality instead of the old sub-second simulator.
 export const DEFAULT_PROMOTION_GATE: PromotionGate = {
   minSuccessDelta: 0.05,
   maxCategoryRegression: 0.1,
   maxCostPerTaskUsd: 0.05,
-  maxMeanLatencyMs: 15_000,
+  maxMeanLatencyMs: 60_000,
 };
 
 export function checkPromotionGate(
@@ -63,162 +73,72 @@ export function checkPromotionGate(
   return { passed: reasons.length === 0, reasons };
 }
 
-/**
- * Deterministic simulated backend for fast, zero-cost, reproducible evaluation.
- * Mirrors how `AgentConfig` settings change the agent's real study behavior.
- */
-function simulateTaskExecution(
-  task: StudyBenchmarkTask,
-  config: AgentConfig,
-  versionId: string | null
-): OptimizerTrace {
-  const toolCalls: TraceToolCall[] = [];
-  const signals: string[] = [];
-
-  const wf = config.workflow;
-  const promptLower = config.promptTemplate.toLowerCase();
-  const roleRules = (config.roleAdditions[task.category] ?? []).join(" ").toLowerCase();
-
-  const hasMemoryRule =
-    wf.useMemoryRecall ||
-    config.tools.priority[0] === "save_memory_fact" ||
-    roleRules.includes("save_memory_fact");
-  const hasVerificationRule =
-    wf.useVerificationCheck || promptLower.includes("10-second") || promptLower.includes("verification");
-  const hasPlanningRule = wf.planningSteps >= 1;
-  const hasLatexRule =
-    promptLower.includes("latex") || roleRules.includes("latex");
-  const hasActiveRecallRule =
-    wf.activeRecallFirst || roleRules.includes("active-recall");
-  const hasRubricRule =
-    wf.rubricEnforced || roleRules.includes("submit_grade_report");
-  const hasJugaadRule =
-    promptLower.includes("tier 1") || roleRules.includes("generate_jugaad_cheatsheet");
-
-  // Decide which tools & signals the agent emits based on its AgentConfig
-  if (task.category === "doubt_solver") {
-    if (hasMemoryRule) {
-      toolCalls.push({ name: "save_memory_fact", attempt: 0, succeeded: true });
-      signals.push("memory_bridge");
-    }
-    if (hasLatexRule) signals.push("latex_math");
-    if (hasVerificationRule) signals.push("verification_check");
-  } else if (task.category === "study_planner") {
-    if (hasPlanningRule) {
-      toolCalls.push({ name: "create_study_plan", attempt: 0, succeeded: true });
-      signals.push("structured_steps", "pomodoro_blocks");
-    }
-  } else if (task.category === "revision_coach") {
-    if (hasActiveRecallRule) {
-      toolCalls.push({ name: "schedule_revision_card", attempt: 0, succeeded: true });
-      signals.push("active_recall_question");
-      if (hasMemoryRule) signals.push("memory_bridge");
-    }
-  } else if (task.category === "assignment_grader") {
-    if (hasRubricRule) {
-      toolCalls.push({ name: "submit_grade_report", attempt: 0, succeeded: true });
-      signals.push("rubric_evidence", "actionable_fix");
-    }
-  } else if (task.category === "explainer") {
-    if (hasPlanningRule) signals.push("structured_steps");
-    if (hasLatexRule) signals.push("latex_math");
-    if (hasVerificationRule) signals.push("verification_check");
-  } else if (task.category === "jugaad_mode") {
-    if (hasJugaadRule) {
-      toolCalls.push({ name: "generate_jugaad_cheatsheet", attempt: 0, succeeded: true });
-      signals.push("triage_tiers", "mnemonic_hook");
-    }
-  }
-
-  const calledNames = toolCalls.map((c) => c.name);
-  const outcome = scoreTaskTrace(task, calledNames, signals);
-
-  const intermediateOutputs: string[] = [];
-  if (hasPlanningRule) {
-    intermediateOutputs.push(
-      `plan: decomposed ${task.category} task into ${wf.planningSteps} structured step(s)`
-    );
-  }
-  if (toolCalls.length > 0) {
-    intermediateOutputs.push(
-      `tools: invoked ${toolCalls.map((t) => t.name).join(", ")}`
-    );
-  }
-  if (hasVerificationRule) {
-    intermediateOutputs.push(
-      "verify: appended 10-second verification / self-check prompt"
-    );
-  }
-  if (!outcome.passed) {
-    intermediateOutputs.push(
-      `eval_failed: missing ${outcome.failedChecks.join(", ")}`
-    );
-  }
-
-  const promptTokens = 280 + Math.round(config.promptTemplate.length * 0.4) + (hasPlanningRule ? 60 : 0);
-  const completionTokens = outcome.passed ? 260 : 180;
-  const costUsd = Number(
-    (((promptTokens + completionTokens) / 1000) * config.pricePer1kTokensUsd).toFixed(6)
-  );
-  const latencyMs = 340 + toolCalls.length * 90 + (hasPlanningRule ? 120 : 0);
-
-  return {
-    runId: `run-${crypto.randomBytes(4).toString("hex")}`,
-    taskId: task.id,
-    split: task.split,
-    source: "benchmark",
-    category: task.category,
-    configHash: computeConfigHash(config),
-    versionId,
-    model: config.model,
-    toolCalls,
-    intermediateOutputs,
-    signalsPresent: signals,
-    responsePreview: outcome.passed
-      ? `[PASS] Satisfied all ${outcome.totalChecks} checks for ${task.category}.`
-      : `[FAIL] Missing: ${outcome.failedChecks.join(", ")}`,
-    outcome: outcome.passed ? "success" : "failed",
-    passedChecks: outcome.passedChecks,
-    totalChecks: outcome.totalChecks,
-    failedChecks: outcome.failedChecks,
-    promptTokens,
-    completionTokens,
-    costUsd,
-    latencyMs,
-    terminationReason: outcome.passed ? "all_checks_passed" : "checks_failed",
-    createdAt: new Date().toISOString(),
-  };
-}
-
 export interface EvalResult {
   configHash: string;
   split: BenchmarkSplit;
   metrics: EvalMetrics;
   traces: OptimizerTrace[];
+  /** How the evaluation ran end-to-end. */
+  executionMode: "live" | "sim" | "mixed";
+  simFallbackCount: number;
 }
 
-export function evaluateConfigOnSplit(params: {
+export function resolveExecutionMode(mode?: "live" | "sim" | "auto"): ExecutionMode {
+  const requested = mode ?? (process.env.OPTIMIZER_EXECUTION_MODE as ExecutionMode) ?? "auto";
+  if (requested === "live") return "live";
+  if (requested === "sim") return "sim";
+  return isOptimizerLlmAvailable() ? "live" : "sim";
+}
+
+export async function evaluateConfigOnSplit(params: {
   split: BenchmarkSplit;
   config: AgentConfig;
   versionId: string | null;
   persistTraces?: boolean;
-}): EvalResult {
+  mode?: "live" | "sim" | "auto";
+}): Promise<EvalResult> {
   const tasks = getBenchmarkTasks(params.split);
+  const mode = resolveExecutionMode(params.mode);
+  const judgeEnabled = mode === "live" && isJudgeEnabled();
   const traces: OptimizerTrace[] = [];
 
+  // Isolated sandbox identity so benchmark tool side-effects never touch
+  // real student data.
+  const runnerContext = {
+    userId: crypto.randomUUID(),
+    runLabel: `${params.split}-${params.versionId ?? "draft"}`,
+  };
+
   for (const task of tasks) {
-    const trace = simulateTaskExecution(task, params.config, params.versionId);
+    const trace = await executeTask({
+      task,
+      config: params.config,
+      versionId: params.versionId,
+      mode,
+      runnerContext,
+      judgeEnabled,
+    });
     if (params.persistTraces !== false) {
-      appendTrace(trace);
+      await appendTrace(trace);
     }
     traces.push(trace);
   }
 
+  const metrics = computeMetrics(params.split, tasks, traces, { judgeEnabled });
+  const executionMode: EvalResult["executionMode"] =
+    traces.every((t) => t.executionMode === "live")
+      ? "live"
+      : traces.every((t) => t.executionMode === "sim")
+        ? "sim"
+        : "mixed";
+
   return {
     configHash: computeConfigHash(params.config),
     split: params.split,
-    metrics: computeMetrics(params.split, tasks, traces),
+    metrics,
     traces,
+    executionMode,
+    simFallbackCount: traces.filter((t) => t.simFallback).length,
   };
 }
 
@@ -240,40 +160,55 @@ export interface LoopRunResult {
   totalTokensUsed: number;
   totalCostUsd: number;
   stoppedReason: string;
+  mode: ExecutionMode;
+  judgeEnabled: boolean;
+  failureMode: "llm_diagnoser" | "heuristic_fallback" | "none_needed";
+  candidateMode: "llm" | "heuristic" | "none";
+  splits: typeof BENCHMARK_SPLIT_SIZES;
 }
 
-export function runAutonomousOptimizationLoop(options?: {
+export async function runAutonomousOptimizationLoop(options?: {
   maxIterations?: number;
   maxCandidatesPerIteration?: number;
   heldoutCheck?: boolean;
+  unseenCheck?: boolean;
   heldoutRegressionLimit?: number;
-}): LoopRunResult {
+  mode?: "live" | "sim" | "auto";
+}): Promise<LoopRunResult> {
   const maxIterations = options?.maxIterations ?? 8;
   const maxCandidatesPerIteration = options?.maxCandidatesPerIteration ?? 3;
   const heldoutCheck = options?.heldoutCheck ?? true;
+  const unseenCheck = options?.unseenCheck ?? true;
   const heldoutRegressionLimit = options?.heldoutRegressionLimit ?? 0.1;
+  const mode = resolveExecutionMode(options?.mode);
 
-  let current = ensureBaselineVersion();
+  let current = await ensureBaselineVersion();
   const startedFromVersion = current.versionId;
 
-  let currentEval = evaluateConfigOnSplit({
+  let currentEval = await evaluateConfigOnSplit({
     split: "dev",
     config: current.config,
     versionId: current.versionId,
     persistTraces: true,
+    mode,
   });
-  updateVersionMetrics(current.versionId, { devMetrics: currentEval.metrics });
+  await updateVersionMetrics(current.versionId, { devMetrics: currentEval.metrics });
 
   let heldoutBaselineMetrics: EvalMetrics | null = null;
+  let unseenBaselineMetrics: EvalMetrics | null = null;
   const iterations: IterationReport[] = [];
   let totalTokensUsed = currentEval.metrics.totalTokens;
   let totalCostUsd = currentEval.metrics.totalCostUsd;
   let stoppedReason = "max_iterations_reached";
+  let failureMode: LoopRunResult["failureMode"] = "none_needed";
+  let candidateMode: LoopRunResult["candidateMode"] = "none";
 
   for (let i = 1; i <= maxIterations; i += 1) {
     const devTasks = getBenchmarkTasks("dev");
-    const diagnoses = analyzeFailures(devTasks, currentEval.traces);
-    const patterns = groupFailurePatterns(diagnoses);
+    const diagnoses = await analyzeFailures(devTasks, currentEval.traces, {
+      allowLlm: mode === "live",
+    });
+    const patterns: FailurePattern[] = groupFailurePatterns(diagnoses);
 
     if (patterns.length === 0) {
       stoppedReason = "all_dev_tasks_passed";
@@ -290,12 +225,19 @@ export function runAutonomousOptimizationLoop(options?: {
       break;
     }
 
-    const candidates = generateCandidates(
+    failureMode =
+      mode === "live" && isOptimizerLlmAvailable() ? "llm_diagnoser" : "heuristic_fallback";
+
+    const generation = await generateCandidates(
       current.config,
       current.versionId,
       patterns,
-      maxCandidatesPerIteration
+      diagnoses,
+      maxCandidatesPerIteration,
+      { allowLlm: mode === "live" }
     );
+    const candidates = generation.candidates;
+    candidateMode = generation.mode;
 
     if (candidates.length === 0) {
       stoppedReason = "no_valid_candidates";
@@ -316,11 +258,12 @@ export function runAutonomousOptimizationLoop(options?: {
     let tested = 0;
 
     for (const candidate of candidates) {
-      const result = evaluateConfigOnSplit({
+      const result = await evaluateConfigOnSplit({
         split: "dev",
         config: candidate.config,
         versionId: current.versionId,
         persistTraces: true,
+        mode,
       });
       tested += 1;
       totalTokensUsed += result.metrics.totalTokens;
@@ -332,17 +275,29 @@ export function runAutonomousOptimizationLoop(options?: {
         result.metrics
       );
 
-      logExperimentEvent({
+      await logExperimentEvent({
         event: "candidate_tested",
         iteration: i,
         baseVersion: current.versionId,
         candidateHash: candidate.configHash,
         targetPattern: candidate.targetPattern,
+        strategyType: candidate.strategyType,
         successRate: result.metrics.successRate,
         gatePassed: gate.passed,
         gateReasons: gate.reasons,
         hypothesis: candidate.hypothesis,
+        mode: generation.mode,
       });
+
+      if (!gate.passed) {
+        await logExperimentEvent({
+          event: "candidate_rejected",
+          iteration: i,
+          candidateHash: candidate.configHash,
+          targetPattern: candidate.targetPattern,
+          gateReasons: gate.reasons,
+        }).catch(() => undefined);
+      }
 
       if (
         gate.passed &&
@@ -373,20 +328,22 @@ export function runAutonomousOptimizationLoop(options?: {
     let heldoutMetrics: EvalMetrics | null = null;
     if (heldoutCheck) {
       if (!heldoutBaselineMetrics) {
-        const hb = evaluateConfigOnSplit({
+        const hb = await evaluateConfigOnSplit({
           split: "heldout",
           config: current.config,
           versionId: current.versionId,
           persistTraces: true,
+          mode,
         });
         heldoutBaselineMetrics = hb.metrics;
-        updateVersionMetrics(current.versionId, { heldoutMetrics: hb.metrics });
+        await updateVersionMetrics(current.versionId, { heldoutMetrics: hb.metrics });
       }
-      const hc = evaluateConfigOnSplit({
+      const hc = await evaluateConfigOnSplit({
         split: "heldout",
         config: best.candidate.config,
         versionId: current.versionId,
         persistTraces: true,
+        mode,
       });
       heldoutMetrics = hc.metrics;
 
@@ -394,7 +351,7 @@ export function runAutonomousOptimizationLoop(options?: {
         heldoutMetrics.successRate + heldoutRegressionLimit <
         heldoutBaselineMetrics.successRate
       ) {
-        logExperimentEvent({
+        await logExperimentEvent({
           event: "heldout_rejected",
           iteration: i,
           candidateHash: best.candidate.configHash,
@@ -416,8 +373,44 @@ export function runAutonomousOptimizationLoop(options?: {
       }
     }
 
+    let unseenMetrics: EvalMetrics | null = null;
+    if (unseenCheck) {
+      if (!unseenBaselineMetrics) {
+        const ub = await evaluateConfigOnSplit({
+          split: "unseen",
+          config: current.config,
+          versionId: current.versionId,
+          persistTraces: true,
+          mode,
+        });
+        unseenBaselineMetrics = ub.metrics;
+        totalTokensUsed += ub.metrics.totalTokens;
+        totalCostUsd += ub.metrics.totalCostUsd;
+      }
+      const uc = await evaluateConfigOnSplit({
+        split: "unseen",
+        config: best.candidate.config,
+        versionId: current.versionId,
+        persistTraces: true,
+        mode,
+      });
+      unseenMetrics = uc.metrics;
+      totalTokensUsed += uc.metrics.totalTokens;
+      totalCostUsd += uc.metrics.totalCostUsd;
+
+      if (uc.metrics.successRate + heldoutRegressionLimit < unseenBaselineMetrics.successRate) {
+        await logExperimentEvent({
+          event: "unseen_regression",
+          iteration: i,
+          candidateHash: best.candidate.configHash,
+          unseenSuccess: uc.metrics.successRate,
+          baselineUnseen: unseenBaselineMetrics.successRate,
+        }).catch(() => undefined);
+      }
+    }
+
     const prevSuccess = currentEval.metrics.successRate;
-    const promoted = promoteVersion({
+    const promoted = await promoteVersion({
       config: best.candidate.config,
       changeDescription: `Fix ${best.candidate.targetPattern}: ${best.candidate.hypothesis}`,
       devMetrics: best.evalResult.metrics,
@@ -440,6 +433,9 @@ export function runAutonomousOptimizationLoop(options?: {
     if (heldoutMetrics) {
       heldoutBaselineMetrics = heldoutMetrics;
     }
+    if (unseenMetrics) {
+      unseenBaselineMetrics = unseenMetrics;
+    }
   }
 
   return {
@@ -449,5 +445,10 @@ export function runAutonomousOptimizationLoop(options?: {
     totalTokensUsed,
     totalCostUsd: Number(totalCostUsd.toFixed(6)),
     stoppedReason,
+    mode,
+    judgeEnabled: mode === "live" && isJudgeEnabled(),
+    failureMode,
+    candidateMode,
+    splits: BENCHMARK_SPLIT_SIZES,
   };
 }

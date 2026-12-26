@@ -12,14 +12,20 @@ import {
 } from "@/lib/ai/prompts";
 import { getFccConfig, type FccOverride } from "@/lib/ai/fcc";
 import { getOmniRouteConfig, type OmniRouteOverride } from "@/lib/ai/omniroute";
-import { buildProviderChain, streamWithFallback } from "@/lib/ai/router";
+import {
+  buildProviderChain,
+  streamWithFallback,
+  type StreamCompletionResult,
+} from "@/lib/ai/router";
 import { createStudyTools } from "@/lib/ai/tools";
 import { getOrCreateGuestSession, GUEST_COOKIE_NAME } from "@/lib/auth/guestSession";
 import { getOrCreateChat, isUuid } from "@/lib/db/repository";
 import { assembleContextForTurn } from "@/lib/memory/contextAssembler";
 import { runPostTurnMemoryPipeline } from "@/lib/memory/extractor";
+import { checkLiveHealthAndAutoRollback } from "@/lib/optimizer/health";
+import { computeCallCostUsd } from "@/lib/optimizer/pricing";
 import { getActiveOptimizerOverlay } from "@/lib/optimizer/store";
-import { appendTrace, extractSignalsFromResponse } from "@/lib/optimizer/traces";
+import { appendTrace, extractSignalsFromResponse, type OptimizerTrace } from "@/lib/optimizer/traces";
 import {
   checkRateLimit,
   extractClientIdentifier,
@@ -163,7 +169,7 @@ export async function POST(req: Request) {
     assembleContextForTurn(session.userId, chatId, latestUserText),
   ]);
 
-  const optimizerInfo = getActiveOptimizerOverlay(role);
+  const optimizerInfo = await getActiveOptimizerOverlay(role);
 
   const system = buildSystemPrompt(role, {
     preferredLanguage:
@@ -177,8 +183,8 @@ export async function POST(req: Request) {
   });
 
   const startedAt = performance.now();
-  let resolveStreamFinish!: (assistantText: string) => void;
-  const streamFinishPromise = new Promise<string>((resolve) => {
+  let resolveStreamFinish!: (result: StreamCompletionResult) => void;
+  const streamFinishPromise = new Promise<StreamCompletionResult>((resolve) => {
     resolveStreamFinish = resolve;
   });
 
@@ -202,11 +208,15 @@ export async function POST(req: Request) {
     fccOverride,
     omniOverride,
     simulatePrimaryFailure,
-    onComplete: (text) => resolveStreamFinish(text),
+    onComplete: (result) => resolveStreamFinish(result),
   });
 
   if (!routed.ok) {
-    resolveStreamFinish("");
+    resolveStreamFinish({
+      text: "",
+      usage: { promptTokens: 0, completionTokens: 0, estimated: true },
+      toolCalls: [],
+    });
     return Response.json(
       {
         error: routed.error,
@@ -218,36 +228,68 @@ export async function POST(req: Request) {
 
   // Non-blocking post-turn persistence, extraction, Redis cache refresh & optimizer trace logging
   after(async () => {
-    const assistantText = await streamFinishPromise;
+    const completion = await streamFinishPromise;
+    const assistantText = completion.text;
     if (!assistantText.trim()) return;
     const totalLatencyMs = Math.round(performance.now() - startedAt);
     const signalsPresent = extractSignalsFromResponse(assistantText);
+
+    // Real token accounting: prefer provider-reported usage from the stream,
+    // estimate (clearly flagged) only when the provider never reported tokens.
+    const estimatedTokens = completion.usage.estimated;
+    const promptTokens = estimatedTokens
+      ? Math.ceil((system.length + latestUserText.length) / 4)
+      : completion.usage.promptTokens;
+    const completionTokens = estimatedTokens
+      ? Math.ceil(assistantText.length / 4)
+      : completion.usage.completionTokens;
+    const cost = computeCallCostUsd({
+      modelId: routed.modelId,
+      promptTokens,
+      completionTokens,
+      tokensEstimated: estimatedTokens,
+    });
+
+    const trace: OptimizerTrace = {
+      runId: `live-${crypto.randomUUID().slice(0, 8)}`,
+      taskId: chatId,
+      split: "live",
+      source: "live_chat",
+      category: role,
+      configHash: optimizerInfo.configHash,
+      versionId: optimizerInfo.versionId,
+      model: routed.modelId,
+      executionMode: "live",
+      toolCalls: completion.toolCalls.map((c, idx) => ({
+        name: c.name,
+        attempt: idx,
+        succeeded: c.succeeded,
+      })),
+      signalsPresent,
+      responsePreview: assistantText.slice(0, 220),
+      outcome: signalsPresent.length > 0 || completion.toolCalls.length > 0 ? "success" : "failed",
+      passedChecks: signalsPresent.length + completion.toolCalls.length,
+      totalChecks: Math.max(signalsPresent.length + completion.toolCalls.length, 1),
+      failedChecks:
+        signalsPresent.length === 0 && completion.toolCalls.length === 0
+          ? ["no_pedagogical_signals"]
+          : [],
+      promptTokens: cost.promptTokens,
+      completionTokens: cost.completionTokens,
+      costUsd: cost.costUsd,
+      tokensEstimated: estimatedTokens,
+      latencyMs: totalLatencyMs,
+      terminationReason: "completed",
+      createdAt: new Date().toISOString(),
+    };
+
     try {
-      appendTrace({
-        runId: `live-${crypto.randomUUID().slice(0, 8)}`,
-        taskId: chatId,
-        split: "live",
-        source: "live_chat",
-        category: role,
-        configHash: optimizerInfo.configHash,
-        versionId: optimizerInfo.versionId,
-        model: routed.modelId,
-        toolCalls: [],
-        signalsPresent,
-        responsePreview: assistantText.slice(0, 220),
-        outcome: signalsPresent.length > 0 ? "success" : "failed",
-        passedChecks: signalsPresent.length,
-        totalChecks: Math.max(signalsPresent.length, 1),
-        failedChecks: signalsPresent.length === 0 ? ["no_pedagogical_signals"] : [],
-        promptTokens: Math.ceil((system.length + latestUserText.length) / 4),
-        completionTokens: Math.ceil(assistantText.length / 4),
-        costUsd: 0,
-        latencyMs: totalLatencyMs,
-        terminationReason: "completed",
-        createdAt: new Date().toISOString(),
-      });
+      await appendTrace(trace);
+      // Closed loop: check the promoted version's live health and auto-revert
+      // to the parent version if recent turns degrade.
+      await checkLiveHealthAndAutoRollback();
     } catch {
-      // never break live chat on trace write failure
+      // never break live chat on trace write / health-check failure
     }
     await runPostTurnMemoryPipeline({
       userId: session.userId,
