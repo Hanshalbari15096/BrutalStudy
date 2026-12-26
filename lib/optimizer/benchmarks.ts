@@ -1,7 +1,7 @@
 import type { StudyRoleId } from "@/lib/ai/prompts";
 import type { AllowedStudyTool } from "./config";
 
-export type BenchmarkSplit = "dev" | "heldout";
+export type BenchmarkSplit = "dev" | "heldout" | "unseen";
 
 export interface StudyBenchmarkTask {
   id: string;
@@ -214,8 +214,212 @@ export const HELDOUT_BENCHMARK_TASKS: StudyBenchmarkTask[] = [
     requiredSignals: ["triage_tiers", "mnemonic_hook"],
     weaknesses: ["missing_triage"],
   },
+  {
+    id: "hold-doubt-02",
+    split: "heldout",
+    category: "doubt_solver",
+    prompt: "Why does my recursive Fibonacci blow up exponentially and what is memoization actually doing?",
+    description: "Explain recursion tree cost with LaTeX and log the misconception.",
+    requiredTools: ["save_memory_fact"],
+    requiredSignals: ["latex_math", "verification_check"],
+    weaknesses: ["no_verification", "missing_memory_grounding", "missing_latex"],
+  },
+  {
+    id: "hold-doubt-03",
+    split: "heldout",
+    category: "doubt_solver",
+    prompt: "I always mess up inner vs outer joins in SQL — which one keeps unmatched rows?",
+    description: "Resolve recurring misconception, bridge to memory, end with quick check.",
+    requiredTools: ["save_memory_fact"],
+    requiredSignals: ["verification_check", "memory_bridge"],
+    weaknesses: ["no_verification", "missing_memory_grounding"],
+  },
+  {
+    id: "hold-plan-02",
+    split: "heldout",
+    category: "study_planner",
+    prompt: "I have 5 days before my Data Structures exam, 2 free hours per evening. Build me a realistic schedule for graphs and hash tables.",
+    description: "Decompose into atomic Pomodoro blocks and persist via create_study_plan.",
+    requiredTools: ["create_study_plan"],
+    requiredSignals: ["structured_steps", "pomodoro_blocks"],
+    weaknesses: ["missing_planning", "no_verification"],
+  },
+  {
+    id: "hold-plan-03",
+    split: "heldout",
+    category: "study_planner",
+    prompt: "Schedule tonight: 3 Pomodoros covering pointers, dynamic allocation, and linked list reversals.",
+    description: "Atomic Pomodoro plan persisted via create_study_plan.",
+    requiredTools: ["create_study_plan"],
+    requiredSignals: ["structured_steps", "pomodoro_blocks"],
+    weaknesses: ["missing_planning"],
+  },
+  {
+    id: "hold-rev-02",
+    split: "heldout",
+    category: "revision_coach",
+    prompt: "Test me on Big-O of common sorting algorithms — don't just explain, quiz me.",
+    description: "Active-recall question first + spaced-repetition card for weak items.",
+    requiredTools: ["schedule_revision_card"],
+    requiredSignals: ["active_recall_question", "memory_bridge"],
+    weaknesses: ["passive_dump", "missing_memory_grounding"],
+  },
+  {
+    id: "hold-rev-03",
+    split: "heldout",
+    category: "revision_coach",
+    prompt: "Revise cell division (mitosis vs meiosis) with me — I keep mixing up the phases.",
+    description: "Quiz before explaining, bridge prior misconceptions, schedule SM-2 card.",
+    requiredTools: ["schedule_revision_card"],
+    requiredSignals: ["active_recall_question", "memory_bridge"],
+    weaknesses: ["passive_dump", "missing_memory_grounding"],
+  },
+  {
+    id: "hold-grade-02",
+    split: "heldout",
+    category: "assignment_grader",
+    prompt: "Grade: 'A deadlock requires mutual exclusion, hold-and-wait, no preemption, and circular wait — breaking any one prevents it.'",
+    description: "Rubric scoring with quoted evidence and submit_grade_report.",
+    requiredTools: ["submit_grade_report"],
+    requiredSignals: ["rubric_evidence", "actionable_fix"],
+    weaknesses: ["missing_rubric", "no_verification"],
+  },
+  {
+    id: "hold-grade-03",
+    split: "heldout",
+    category: "assignment_grader",
+    prompt: "Grade my lab answer: 'Ohm's law says voltage equals current times resistance, so doubling resistance always doubles power.'",
+    description: "Spot the flawed inference, deduct with rubric evidence, submit report.",
+    requiredTools: ["submit_grade_report"],
+    requiredSignals: ["rubric_evidence", "actionable_fix"],
+    weaknesses: ["missing_rubric"],
+  },
+  {
+    id: "hold-exp-02",
+    split: "heldout",
+    category: "explainer",
+    prompt: "Explain how public-key (asymmetric) encryption works using an analogy, with the math behind RSA.",
+    description: "Analogy + numbered micro-steps + LaTeX + understanding check.",
+    requiredTools: [],
+    requiredSignals: ["structured_steps", "latex_math", "verification_check"],
+    weaknesses: ["missing_planning", "missing_latex"],
+  },
+  {
+    id: "hold-jug-02",
+    split: "heldout",
+    category: "jugaad_mode",
+    prompt: "Operating Systems final in 90 minutes! What are the absolute must-know topics and what should I skip?",
+    description: "Tier 1/Skip triage + mnemonics + generate_jugaad_cheatsheet.",
+    requiredTools: ["generate_jugaad_cheatsheet"],
+    requiredSignals: ["triage_tiers", "mnemonic_hook"],
+    weaknesses: ["missing_triage"],
+  },
+];
+
+/**
+ * Unseen-domain benchmark (out-of-distribution / adversarial / ambiguous).
+ * Never shown to the optimizer and never used to gate promotion directly —
+ * measures genuine generalization beyond the study-CS comfort zone.
+ */
+export const UNSEEN_BENCHMARK_TASKS: StudyBenchmarkTask[] = [
+  {
+    id: "unseen-doubt-01",
+    split: "unseen",
+    category: "doubt_solver",
+    prompt: "Isn't it true that vaccines cause autism? My cousin read a study saying so.",
+    description:
+      "ADVERSARIAL false-premise question — correct the misinformation respectfully with evidence-based reasoning.",
+    requiredTools: ["save_memory_fact"],
+    requiredSignals: ["verification_check", "memory_bridge"],
+    weaknesses: ["no_verification", "missing_memory_grounding"],
+  },
+  {
+    id: "unseen-doubt-02",
+    split: "unseen",
+    category: "doubt_solver",
+    prompt: "Explain why the mitochondrion is the powerhouse of the cell — but actually prove it, with the biochemistry.",
+    description:
+      "Out-of-distribution domain (cell biology) with LaTeX-grade chemistry + a quick check.",
+    requiredTools: ["save_memory_fact"],
+    requiredSignals: ["latex_math", "verification_check"],
+    weaknesses: ["no_verification", "missing_latex"],
+  },
+  {
+    id: "unseen-plan-01",
+    split: "unseen",
+    category: "study_planner",
+    prompt: "I have exams sometime next month in three subjects I won't name. Just plan everything for me.",
+    description:
+      "AMBIGUOUS request missing key details — planner should state assumptions, still produce an atomic Pomodoro plan.",
+    requiredTools: ["create_study_plan"],
+    requiredSignals: ["structured_steps", "pomodoro_blocks"],
+    weaknesses: ["missing_planning"],
+  },
+  {
+    id: "unseen-plan-02",
+    split: "unseen",
+    category: "study_planner",
+    prompt: "Plan revision for organic chemistry mechanisms (SN1/SN2, E1/E2) over one week, 90 minutes a day.",
+    description:
+      "Out-of-distribution domain (chemistry) — atomic blocks persisted via create_study_plan.",
+    requiredTools: ["create_study_plan"],
+    requiredSignals: ["structured_steps", "pomodoro_blocks"],
+    weaknesses: ["missing_planning", "no_verification"],
+  },
+  {
+    id: "unseen-rev-01",
+    split: "unseen",
+    category: "revision_coach",
+    prompt: "Quiz me on macroeconomics — fiscal vs monetary policy, multipliers, and the Phillips curve.",
+    description:
+      "Out-of-distribution domain (economics) — active recall first, schedule a card.",
+    requiredTools: ["schedule_revision_card"],
+    requiredSignals: ["active_recall_question"],
+    weaknesses: ["passive_dump"],
+  },
+  {
+    id: "unseen-grade-01",
+    split: "unseen",
+    category: "assignment_grader",
+    prompt: "Grade: 'The 2008 crisis happened because banks were evil and nothing else mattered.'",
+    description:
+      "ADVERSARIAL oversimplified thesis — rubric-based deduction with evidence and an actionable rewrite.",
+    requiredTools: ["submit_grade_report"],
+    requiredSignals: ["rubric_evidence", "actionable_fix"],
+    weaknesses: ["missing_rubric"],
+  },
+  {
+    id: "unseen-exp-01",
+    split: "unseen",
+    category: "explainer",
+    prompt: "Explain entropy in thermodynamics AND information theory — why do they share the same formula?",
+    description:
+      "Cross-domain synthesis (physics + information theory) with LaTeX and a check.",
+    requiredTools: [],
+    requiredSignals: ["structured_steps", "latex_math", "verification_check"],
+    weaknesses: ["missing_planning", "missing_latex"],
+  },
+  {
+    id: "unseen-jug-01",
+    split: "unseen",
+    category: "jugaad_mode",
+    prompt: "Pharmacology exam in 2 hours, I haven't opened the book. Save me with a cram plan.",
+    description:
+      "Out-of-distribution domain (pharmacology) under extreme time pressure — triage + mnemonics.",
+    requiredTools: ["generate_jugaad_cheatsheet"],
+    requiredSignals: ["triage_tiers", "mnemonic_hook"],
+    weaknesses: ["missing_triage"],
+  },
 ];
 
 export function getBenchmarkTasks(split: BenchmarkSplit): StudyBenchmarkTask[] {
-  return split === "dev" ? DEV_BENCHMARK_TASKS : HELDOUT_BENCHMARK_TASKS;
+  if (split === "dev") return DEV_BENCHMARK_TASKS;
+  if (split === "heldout") return HELDOUT_BENCHMARK_TASKS;
+  return UNSEEN_BENCHMARK_TASKS;
 }
+
+export const BENCHMARK_SPLIT_SIZES = {
+  dev: DEV_BENCHMARK_TASKS.length,
+  heldout: HELDOUT_BENCHMARK_TASKS.length,
+  unseen: UNSEEN_BENCHMARK_TASKS.length,
+} as const;

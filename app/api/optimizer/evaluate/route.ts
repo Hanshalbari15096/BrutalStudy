@@ -8,30 +8,38 @@ import {
 } from "@/lib/optimizer/store";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       split?: string;
+      mode?: "live" | "sim" | "auto";
     };
-    const split: BenchmarkSplit = body.split === "heldout" ? "heldout" : "dev";
+    const split: BenchmarkSplit =
+      body.split === "heldout"
+        ? "heldout"
+        : body.split === "unseen"
+          ? "unseen"
+          : "dev";
 
-    const current = ensureBaselineVersion();
-    const result = evaluateConfigOnSplit({
+    const current = await ensureBaselineVersion();
+    const result = await evaluateConfigOnSplit({
       split,
       config: current.config,
       versionId: current.versionId,
       persistTraces: true,
+      mode: body.mode === "live" || body.mode === "sim" ? body.mode : "auto",
     });
 
     if (split === "dev") {
-      updateVersionMetrics(current.versionId, { devMetrics: result.metrics });
-    } else {
-      updateVersionMetrics(current.versionId, { heldoutMetrics: result.metrics });
+      await updateVersionMetrics(current.versionId, { devMetrics: result.metrics });
+    } else if (split === "heldout") {
+      await updateVersionMetrics(current.versionId, { heldoutMetrics: result.metrics });
     }
 
     const tasks = getBenchmarkTasks(split);
-    const diagnoses = analyzeFailures(tasks, result.traces);
+    const diagnoses = await analyzeFailures(tasks, result.traces);
     const failurePatterns = groupFailurePatterns(diagnoses);
 
     return NextResponse.json({
@@ -39,6 +47,8 @@ export async function POST(req: Request) {
       configHash: result.configHash,
       split,
       metrics: result.metrics,
+      executionMode: result.executionMode,
+      simFallbackCount: result.simFallbackCount,
       failurePatterns,
       tracesCount: result.traces.length,
     });

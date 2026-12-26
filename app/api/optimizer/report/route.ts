@@ -6,8 +6,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    ensureBaselineVersion();
-    const report = buildPs02Report();
+    await ensureBaselineVersion();
+    const report = await buildPs02Report();
     return NextResponse.json(report);
   } catch (err) {
     return NextResponse.json(

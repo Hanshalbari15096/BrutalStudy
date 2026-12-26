@@ -1,152 +1,74 @@
-import fs from "node:fs";
-import path from "node:path";
-import type { StudyRoleId } from "@/lib/ai/prompts";
 import {
   computeConfigHash,
   createBaselineAgentConfig,
   formatConfigPromptOverlay,
   type AgentConfig,
 } from "./config";
+import {
+  getOptimizerStorage,
+  type AgentVersion,
+  type ExperimentEvent,
+  type ExperimentEventName,
+} from "./storage";
 import type { EvalMetrics } from "./evaluator";
-import { getOptimizerStateDir } from "./traces";
+import type { StudyRoleId } from "@/lib/ai/prompts";
 
-export interface AgentVersion {
-  versionId: string;
-  parentId: string | null;
-  configHash: string;
-  config: AgentConfig;
-  changeDescription: string;
-  baseVersionId: string | null;
-  devMetrics: EvalMetrics | null;
-  heldoutMetrics: EvalMetrics | null;
-  promoted: boolean;
-  createdAt: string;
-}
+export type { AgentVersion, ExperimentEvent, ExperimentEventName };
 
-export interface ExperimentEvent {
-  event:
-    | "baseline"
-    | "candidate_tested"
-    | "promoted"
-    | "heldout_rejected"
-    | "rollback";
-  timestamp: string;
-  [key: string]: unknown;
-}
-
-function getVersionsDir(): string {
-  return path.join(getOptimizerStateDir(), "versions");
-}
-
-function getPointerPath(): string {
-  return path.join(getVersionsDir(), "current.json");
-}
-
-function getHistoryPath(): string {
-  return path.join(getOptimizerStateDir(), "experiment_history.jsonl");
-}
-
-function ensureDirs(): void {
-  fs.mkdirSync(getVersionsDir(), { recursive: true });
-}
-
-export function listVersions(): AgentVersion[] {
-  ensureDirs();
-  const dir = getVersionsDir();
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => /^v\d+\.json$/.test(f))
-    .sort();
-  return files.map((file) => {
-    const raw = fs.readFileSync(path.join(dir, file), "utf-8");
-    return JSON.parse(raw) as AgentVersion;
-  });
-}
-
-export function getVersion(versionId: string): AgentVersion | null {
-  const filePath = path.join(getVersionsDir(), `${versionId}.json`);
-  if (!fs.existsSync(filePath)) return null;
-  return JSON.parse(fs.readFileSync(filePath, "utf-8")) as AgentVersion;
-}
-
-export function getCurrentVersionId(): string | null {
-  const pointer = getPointerPath();
-  if (!fs.existsSync(pointer)) return null;
-  try {
-    const parsed = JSON.parse(fs.readFileSync(pointer, "utf-8")) as {
-      versionId?: string;
-    };
-    return parsed.versionId ?? null;
-  } catch {
-    return null;
+function nextVersionId(versions: AgentVersion[]): string {
+  const num = versions.length + 1;
+  // Avoid reusing ids of immutable snapshots that already exist.
+  const existing = new Set(versions.map((v) => v.versionId));
+  let candidate = `v${String(num).padStart(3, "0")}`;
+  let n = num;
+  while (existing.has(candidate)) {
+    n += 1;
+    candidate = `v${String(n).padStart(3, "0")}`;
   }
+  return candidate;
 }
 
-export function getCurrentVersion(): AgentVersion | null {
-  const vid = getCurrentVersionId();
+export async function listVersions(): Promise<AgentVersion[]> {
+  return getOptimizerStorage().listVersions();
+}
+
+export async function getVersion(versionId: string): Promise<AgentVersion | null> {
+  return getOptimizerStorage().getVersion(versionId);
+}
+
+export async function getCurrentVersionId(): Promise<string | null> {
+  return getOptimizerStorage().getCurrentVersionId();
+}
+
+export async function getCurrentVersion(): Promise<AgentVersion | null> {
+  const vid = await getCurrentVersionId();
   if (!vid) return null;
   return getVersion(vid);
 }
 
-function nextVersionId(): string {
-  const existing = listVersions();
-  const num = existing.length + 1;
-  return `v${String(num).padStart(3, "0")}`;
-}
-
-function saveVersion(version: AgentVersion): AgentVersion {
-  ensureDirs();
-  const filePath = path.join(getVersionsDir(), `${version.versionId}.json`);
-  if (fs.existsSync(filePath)) {
-    throw new Error(`Immutable version ${version.versionId} already exists.`);
-  }
-  fs.writeFileSync(filePath, JSON.stringify(version, null, 2), "utf-8");
-  fs.writeFileSync(
-    getPointerPath(),
-    JSON.stringify({ versionId: version.versionId }, null, 2),
-    "utf-8"
-  );
-  return version;
-}
-
-export function logExperimentEvent(
-  event: {
-    event: ExperimentEvent["event"];
-    [key: string]: unknown;
-  }
-): void {
-  ensureDirs();
+export async function logExperimentEvent(event: {
+  event: ExperimentEventName;
+  [key: string]: unknown;
+}): Promise<void> {
   const full: ExperimentEvent = {
     ...event,
     timestamp: new Date().toISOString(),
   };
-  fs.appendFileSync(getHistoryPath(), `${JSON.stringify(full)}\n`, "utf-8");
+  await getOptimizerStorage().appendHistoryEvent(full);
 }
 
-export function getExperimentHistory(limit = 60): ExperimentEvent[] {
-  const historyPath = getHistoryPath();
-  if (!fs.existsSync(historyPath)) return [];
-  const raw = fs.readFileSync(historyPath, "utf-8");
-  const events: ExperimentEvent[] = [];
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      events.push(JSON.parse(trimmed) as ExperimentEvent);
-    } catch {
-      // skip malformed line
-    }
-  }
-  return events.slice(-limit).reverse();
+export async function getExperimentHistory(limit = 60): Promise<ExperimentEvent[]> {
+  return getOptimizerStorage().getHistory(limit);
 }
 
-export function ensureBaselineVersion(): AgentVersion {
-  const existing = getCurrentVersion();
+export async function ensureBaselineVersion(): Promise<AgentVersion> {
+  const existing = await getCurrentVersion();
   if (existing) return existing;
 
+  const storage = getOptimizerStorage();
   const config = createBaselineAgentConfig();
   const version: AgentVersion = {
-    versionId: nextVersionId(),
+    versionId: nextVersionId(await storage.listVersions()),
     parentId: null,
     configHash: computeConfigHash(config),
     config,
@@ -157,24 +79,26 @@ export function ensureBaselineVersion(): AgentVersion {
     promoted: true,
     createdAt: new Date().toISOString(),
   };
-  saveVersion(version);
-  logExperimentEvent({
+  await storage.saveVersion(version);
+  await logExperimentEvent({
     event: "baseline",
     version: version.versionId,
     configHash: version.configHash,
+    storageBackend: storage.backend,
   });
   return version;
 }
 
-export function promoteVersion(params: {
+export async function promoteVersion(params: {
   config: AgentConfig;
   changeDescription: string;
   devMetrics: EvalMetrics;
   heldoutMetrics: EvalMetrics | null;
-}): AgentVersion {
-  const parent = getCurrentVersion();
+}): Promise<AgentVersion> {
+  const storage = getOptimizerStorage();
+  const parent = await getCurrentVersion();
   const version: AgentVersion = {
-    versionId: nextVersionId(),
+    versionId: nextVersionId(await storage.listVersions()),
     parentId: parent?.versionId ?? null,
     configHash: computeConfigHash(params.config),
     config: params.config,
@@ -185,8 +109,8 @@ export function promoteVersion(params: {
     promoted: true,
     createdAt: new Date().toISOString(),
   };
-  saveVersion(version);
-  logExperimentEvent({
+  await storage.saveVersion(version);
+  await logExperimentEvent({
     event: "promoted",
     version: version.versionId,
     parentVersion: parent?.versionId ?? null,
@@ -197,18 +121,19 @@ export function promoteVersion(params: {
   return version;
 }
 
-export function rollbackVersion(): AgentVersion {
-  const current = getCurrentVersion();
+export async function rollbackVersion(): Promise<AgentVersion> {
+  const storage = getOptimizerStorage();
+  const current = await getCurrentVersion();
   if (!current) {
     throw new Error("No current version found to roll back from.");
   }
 
   let target: AgentVersion | null = null;
   if (current.parentId) {
-    target = getVersion(current.parentId);
+    target = await getVersion(current.parentId);
   }
   if (!target) {
-    const promoted = listVersions().filter(
+    const promoted = (await storage.listVersions()).filter(
       (v) => v.promoted && v.versionId !== current.versionId
     );
     target = promoted.length > 0 ? promoted[promoted.length - 1] : null;
@@ -217,12 +142,8 @@ export function rollbackVersion(): AgentVersion {
     throw new Error("No previous known-good version available for rollback.");
   }
 
-  fs.writeFileSync(
-    getPointerPath(),
-    JSON.stringify({ versionId: target.versionId }, null, 2),
-    "utf-8"
-  );
-  logExperimentEvent({
+  await storage.setCurrentVersionId(target.versionId);
+  await logExperimentEvent({
     event: "rollback",
     fromVersion: current.versionId,
     toVersion: target.versionId,
@@ -230,38 +151,43 @@ export function rollbackVersion(): AgentVersion {
   return target;
 }
 
-export function updateVersionMetrics(
+export async function updateVersionMetrics(
   versionId: string,
   patch: { devMetrics?: EvalMetrics; heldoutMetrics?: EvalMetrics }
-): AgentVersion | null {
-  const version = getVersion(versionId);
-  if (!version) return null;
-  const updated: AgentVersion = {
-    ...version,
-    devMetrics: patch.devMetrics ?? version.devMetrics,
-    heldoutMetrics: patch.heldoutMetrics ?? version.heldoutMetrics,
-  };
-  fs.writeFileSync(
-    path.join(getVersionsDir(), `${versionId}.json`),
-    JSON.stringify(updated, null, 2),
-    "utf-8"
-  );
-  return updated;
+): Promise<AgentVersion | null> {
+  return getOptimizerStorage().updateVersionMetrics(versionId, patch);
 }
 
 /**
  * Helper used by live chat (`app/api/chat/route.ts`) to inject the active
  * promoted AgentConfig's improvements into the system prompt.
+ *
+ * Degrades gracefully on read-only filesystems (Vercel without Supabase):
+ * live chat must never break because the baseline snapshot could not persist.
  */
-export function getActiveOptimizerOverlay(role: StudyRoleId): {
+export async function getActiveOptimizerOverlay(role: StudyRoleId): Promise<{
   versionId: string;
   configHash: string;
   overlayPrompt: string;
-} {
-  const version = ensureBaselineVersion();
-  return {
-    versionId: version.versionId,
-    configHash: version.configHash,
-    overlayPrompt: formatConfigPromptOverlay(version.config, role),
-  };
+}> {
+  try {
+    const version = await ensureBaselineVersion();
+    return {
+      versionId: version.versionId,
+      configHash: version.configHash,
+      overlayPrompt: formatConfigPromptOverlay(version.config, role),
+    };
+  } catch (err) {
+    const config = createBaselineAgentConfig();
+    console.warn(
+      `[optimizer/store] Active overlay could not persist/read state; serving in-memory baseline: ${
+        err instanceof Error ? err.message : String(err)
+      }`
+    );
+    return {
+      versionId: "unpersisted-baseline",
+      configHash: computeConfigHash(config),
+      overlayPrompt: formatConfigPromptOverlay(config, role),
+    };
+  }
 }

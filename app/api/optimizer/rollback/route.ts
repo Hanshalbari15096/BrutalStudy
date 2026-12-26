@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function POST() {
   try {
-    const target = rollbackVersion();
+    const target = await rollbackVersion();
     return NextResponse.json({
       rolledBackTo: target.versionId,
       version: target,

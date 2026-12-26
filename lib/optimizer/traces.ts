@@ -1,7 +1,6 @@
-import fs from "node:fs";
 import path from "node:path";
-import type { StudyRoleId } from "@/lib/ai/prompts";
 import type { BenchmarkSplit } from "./benchmarks";
+import { getOptimizerStorage } from "./storage";
 
 export interface TraceToolCall {
   name: string;
@@ -9,15 +8,26 @@ export interface TraceToolCall {
   succeeded: boolean;
 }
 
+export interface TraceJudgeVerdict {
+  score: number;
+  threshold: number;
+  rationale: string;
+  model: string;
+}
+
 export interface OptimizerTrace {
   runId: string;
   taskId: string;
   split: BenchmarkSplit | "live";
   source: "benchmark" | "live_chat";
-  category: StudyRoleId;
+  category: string;
   configHash: string;
   versionId: string | null;
   model: string;
+  /** How this trace was produced: a real LLM call or the offline simulator. */
+  executionMode?: "live" | "sim";
+  /** True when a live run degraded to the deterministic simulator (provider unavailable/error). */
+  simFallback?: boolean;
   toolCalls: TraceToolCall[];
   intermediateOutputs?: string[];
   signalsPresent: string[];
@@ -29,8 +39,13 @@ export interface OptimizerTrace {
   promptTokens: number;
   completionTokens: number;
   costUsd: number;
+  /** True when token counts were estimated (provider died before reporting usage). */
+  tokensEstimated?: boolean;
   latencyMs: number;
   terminationReason: string;
+  /** LLM-as-a-Judge semantic-correctness verdict (live mode only). */
+  judgeVerdict?: TraceJudgeVerdict | null;
+  providerError?: string;
   createdAt: string;
 }
 
@@ -62,48 +77,26 @@ export function getOptimizerStateDir(): string {
   return path.join(process.cwd(), ".optimizer");
 }
 
-function getTracesPath(): string {
-  return path.join(getOptimizerStateDir(), "traces.jsonl");
-}
-
-function ensureStateDir(): void {
-  fs.mkdirSync(getOptimizerStateDir(), { recursive: true });
-}
-
-export function appendTrace(trace: OptimizerTrace): OptimizerTrace {
-  ensureStateDir();
+export async function appendTrace(trace: OptimizerTrace): Promise<OptimizerTrace> {
   const safe = redactSecrets(trace);
-  fs.appendFileSync(getTracesPath(), `${JSON.stringify(safe)}\n`, "utf-8");
+  await getOptimizerStorage().appendTrace(safe);
   return safe;
 }
 
-export function loadAllTraces(): OptimizerTrace[] {
-  const tracesPath = getTracesPath();
-  if (!fs.existsSync(tracesPath)) return [];
-  const raw = fs.readFileSync(tracesPath, "utf-8");
-  const traces: OptimizerTrace[] = [];
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      traces.push(JSON.parse(trimmed) as OptimizerTrace);
-    } catch {
-      // skip malformed lines
-    }
-  }
-  return traces;
+export async function queryTraces(
+  filter: import("./storage").TraceQueryFilter
+): Promise<OptimizerTrace[]> {
+  return getOptimizerStorage().queryTraces(filter);
 }
 
-export function getRecentTraces(limit = 40): OptimizerTrace[] {
-  const all = loadAllTraces();
-  return all.slice(-limit).reverse();
+/** Debug helper — newest traces across all splits (redacted already at write time). */
+export async function getRecentTraces(limit = 40): Promise<OptimizerTrace[]> {
+  const traces = await getOptimizerStorage().queryTraces({ limit: 5000 });
+  return traces.slice(-limit).reverse();
 }
 
-export function clearTraces(): void {
-  const tracesPath = getTracesPath();
-  if (fs.existsSync(tracesPath)) {
-    fs.unlinkSync(tracesPath);
-  }
+export async function clearTraces(): Promise<void> {
+  await getOptimizerStorage().clearTraces();
 }
 
 export function extractSignalsFromResponse(text: string): string[] {
@@ -117,7 +110,9 @@ export function extractSignalsFromResponse(text: string): string[] {
     lower.includes("10-second check") ||
     lower.includes("quick check") ||
     lower.includes("self-check") ||
-    lower.includes("check your understanding")
+    lower.includes("check your understanding") ||
+    lower.includes("quick self-check") ||
+    lower.includes("10-second verification")
   ) {
     signals.push("verification_check");
   }
@@ -125,6 +120,7 @@ export function extractSignalsFromResponse(text: string): string[] {
     lower.includes("earlier") ||
     lower.includes("memory") ||
     lower.includes("misconception") ||
+    lower.includes("previously") ||
     lower.includes("previous")
   ) {
     signals.push("memory_bridge");
@@ -135,7 +131,7 @@ export function extractSignalsFromResponse(text: string): string[] {
   if (lower.includes("pomodoro") || /\b25\s*m|\b50\s*m/.test(lower)) {
     signals.push("pomodoro_blocks");
   }
-  if (text.includes("?") && (lower.includes("try") || lower.includes("what is") || lower.includes("quiz") || lower.includes("recall"))) {
+  if (text.includes("?") && (lower.includes("try") || lower.includes("what is") || lower.includes("quiz") || lower.includes("recall") || lower.includes("can you answer"))) {
     signals.push("active_recall_question");
   }
   if (lower.includes("rubric") || /\b\d+\s*\/\s*\d+\b/.test(text)) {

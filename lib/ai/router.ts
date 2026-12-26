@@ -45,6 +45,35 @@ export interface RoutedStreamFailure {
 
 export type RoutedStreamResult = RoutedStreamSuccess | RoutedStreamFailure;
 
+export interface StreamCompletionUsage {
+  promptTokens: number;
+  completionTokens: number;
+  /** True when usage had to be estimated (provider never reported tokens). */
+  estimated: boolean;
+}
+
+export interface StreamCompletionToolCall {
+  name: string;
+  succeeded: boolean;
+}
+
+export interface StreamCompletionResult {
+  text: string;
+  usage: StreamCompletionUsage;
+  toolCalls: StreamCompletionToolCall[];
+  finishReason?: string;
+}
+
+function normalizeUsage(usage: unknown): StreamCompletionUsage {
+  const u = (usage ?? {}) as Record<string, unknown>;
+  // AI SDK v5+ uses inputTokens/outputTokens; older versions promptTokens/completionTokens.
+  const promptTokens = Number(u.inputTokens ?? u.promptTokens ?? 0) || 0;
+  const completionTokens = Number(u.outputTokens ?? u.completionTokens ?? 0) || 0;
+  const estimated = promptTokens === 0 && completionTokens === 0;
+  return { promptTokens, completionTokens, estimated };
+}
+
+
 function resolveExplicitCandidate(
   preferredModel?: string | null,
   fccOverride?: FccOverride,
@@ -282,7 +311,7 @@ export async function streamWithFallback(params: {
   fccOverride?: FccOverride;
   omniOverride?: OmniRouteOverride;
   simulatePrimaryFailure?: boolean;
-  onComplete?: (text: string) => void;
+  onComplete?: (result: StreamCompletionResult) => void;
 }): Promise<RoutedStreamResult> {
   const {
     system,
@@ -328,6 +357,57 @@ export async function streamWithFallback(params: {
     const abortController = new AbortController();
     let isWinner = false;
 
+    const buildCompletionResult = (event: {
+      text?: string;
+      steps?: Array<{ text?: string }>;
+      totalUsage?: unknown;
+      toolCalls?: Array<{ toolName?: string; toolCallId?: string }>;
+      toolResults?: Array<{ toolCallId?: string }>;
+      finishReason?: string;
+    }): StreamCompletionResult => {
+      const combined =
+        event.text?.trim() ||
+        (event.steps ?? [])
+          .map((s) => s.text)
+          .filter(Boolean)
+          .join("\n")
+          .trim();
+
+      let usage = normalizeUsage(event.totalUsage);
+      if (usage.estimated) {
+        // Fall back to summing per-step usage before giving up entirely.
+        const summed = (event.steps ?? []).reduce(
+          (acc, step) => {
+            const s = normalizeUsage((step as { usage?: unknown }).usage);
+            return {
+              promptTokens: acc.promptTokens + s.promptTokens,
+              completionTokens: acc.completionTokens + s.completionTokens,
+            };
+          },
+          { promptTokens: 0, completionTokens: 0 }
+        );
+        if (summed.promptTokens > 0 || summed.completionTokens > 0) {
+          usage = { ...summed, estimated: false };
+        }
+      }
+
+      const toolCalls: StreamCompletionToolCall[] = (event.toolCalls ?? []).map(
+        (call) => ({
+          name: String(call.toolName ?? "unknown"),
+          succeeded: (event.toolResults ?? []).some(
+            (r) => r.toolCallId === call.toolCallId
+          ),
+        })
+      );
+
+      return {
+        text: combined,
+        usage,
+        toolCalls,
+        finishReason: event.finishReason,
+      };
+    };
+
     try {
       const result = streamText({
         model: candidate.model,
@@ -336,22 +416,27 @@ export async function streamWithFallback(params: {
         tools,
         stopWhen: stepCountIs(maxSteps),
         abortSignal: abortController.signal,
-        onFinish: ({ text, steps }) => {
+        onFinish: (event) => {
           if (!isWinner || !onComplete) return;
-          const combined =
-            text?.trim() ||
-            steps
-              .map((s) => s.text)
-              .filter(Boolean)
-              .join("\n")
-              .trim();
-          onComplete(combined);
+          onComplete(buildCompletionResult(event as Parameters<typeof buildCompletionResult>[0]));
         },
         onAbort: () => {
-          if (isWinner && onComplete) onComplete("");
+          if (isWinner && onComplete) {
+            onComplete({
+              text: "",
+              usage: { promptTokens: 0, completionTokens: 0, estimated: true },
+              toolCalls: [],
+            });
+          }
         },
         onError: () => {
-          if (isWinner && onComplete) onComplete("");
+          if (isWinner && onComplete) {
+            onComplete({
+              text: "",
+              usage: { promptTokens: 0, completionTokens: 0, estimated: true },
+              toolCalls: [],
+            });
+          }
         },
       });
 

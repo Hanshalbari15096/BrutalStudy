@@ -27,6 +27,7 @@ interface OptimizerStatusResponse {
     liveTraces: number;
     devBenchmarkSize: number;
     heldoutBenchmarkSize: number;
+    unseenBenchmarkSize: number;
   };
 }
 
@@ -208,10 +209,10 @@ export function SelfImprovementStudio({
   );
   const costPerTask = totalCost / totalTasksEval;
 
-  // Dynamic 5 PS02 criteria checks (reflects live costCap slider too)
+  // Dynamic PS02 criteria checks (reflects live costCap slider too)
   const ps02Checks = useMemo(() => {
     const raw = report?.criteria;
-    if (raw && raw.length === 5) {
+    if (raw && raw.length >= 5) {
       return raw.map((c, idx) =>
         idx === 4
           ? {
@@ -226,8 +227,10 @@ export function SelfImprovementStudio({
       { name: "Held-out task success improved", passed: false, detail: "Run loop to validate" },
       { name: "Recurring failures reduced", passed: false, detail: "No baseline run yet" },
       { name: "Improved within bounded iterations", passed: false, detail: "0 promotions" },
-      { name: "Generalized to unseen tasks", passed: false, detail: "6 unseen tasks ready" },
-      { name: "Tracked tokens & optimization cost", passed: false, detail: "$0.0000" },
+      { name: "Generalized to unseen tasks", passed: false, detail: "16 held-out + 8 unseen-domain tasks ready" },
+      { name: "Tracked real tokens & costs (agent vs optimizer separated)", passed: false, detail: "$0.0000" },
+      { name: "Benchmark executed on real LLM", passed: false, detail: "Awaiting run" },
+      { name: "Semantic correctness judged (LLM-as-a-Judge)", passed: false, detail: "Judge pending" },
     ];
   }, [report?.criteria, costCap, costPerTask, totalCost, totalTokens]);
 
@@ -239,8 +242,8 @@ export function SelfImprovementStudio({
   const orbitNodes = [
     {
       name: "Benchmark",
-      sub: `${data?.stats.devBenchmarkSize ?? 12} dev + ${data?.stats.heldoutBenchmarkSize ?? 6} unseen`,
-      desc: `Executing ${current?.versionId ?? "v001"} across frozen study-domain tasks.`,
+      sub: `${data?.stats.devBenchmarkSize ?? 12} dev + ${data?.stats.heldoutBenchmarkSize ?? 16} held-out + ${data?.stats.unseenBenchmarkSize ?? 8} OOD`,
+      desc: `Executing ${current?.versionId ?? "v001"} on ${report?.executionMode === "live" ? "real LLM calls" : report?.executionMode === "mixed" ? "mixed live/sim execution" : "frozen study-domain tasks"}.`,
     },
     {
       name: "Trace",
@@ -495,7 +498,7 @@ export function SelfImprovementStudio({
               </span>
               <span className="text-[#C8D4BF]">·</span>
               <span className="text-[#4A6143] font-semibold">
-                {passedCriteriaCount}/5 PS02
+                {passedCriteriaCount}/{ps02Checks.length} PS02
               </span>
             </div>
           </div>

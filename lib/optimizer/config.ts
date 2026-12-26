@@ -149,6 +149,9 @@ export function validateAgentConfig(config: AgentConfig): void {
   if (!config.promptTemplate || !config.promptTemplate.trim()) {
     throw new Error("promptTemplate must be a non-empty string.");
   }
+  if (config.promptTemplate.length > 4000) {
+    throw new Error(`promptTemplate too long (${config.promptTemplate.length} chars > 4000 cap).`);
+  }
   if (workflow.planningSteps < 0 || workflow.planningSteps > limits.maxPlanningSteps) {
     throw new Error(`planningSteps (${workflow.planningSteps}) out of bounds [0, ${limits.maxPlanningSteps}].`);
   }
