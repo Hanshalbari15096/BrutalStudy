@@ -9,7 +9,7 @@
  * no-provider/offline environments so tests stay deterministic.
  */
 import type { StudyBenchmarkTask } from "./benchmarks";
-import { classifyFailure } from "./failures";
+import { classifyFailure } from "./failureTaxonomy";
 import {
   FAILURE_TAXONOMY,
   type FailureDiagnosis,
@@ -135,10 +135,11 @@ export async function diagnoseFailuresWithLlm(
   // Any trace the LLM skipped gets the heuristic fallback so coverage is total.
   const covered = new Set(diagnoses.map((d) => d.runId));
   for (const trace of failedTraces) {
-    if (!covered.has(trace.runId)) {
-      const fallback = classifyFailure(trace, byId.get(trace.taskId)!);
-      if (fallback) diagnoses.push(fallback);
-    }
+    if (covered.has(trace.runId)) continue;
+    const task = byId.get(trace.taskId);
+    if (!task) continue; // unknown task — cannot classify without benchmark context
+    const fallback = classifyFailure(trace, task);
+    if (fallback) diagnoses.push(fallback);
   }
 
   return { diagnoses, usedLlm: true };

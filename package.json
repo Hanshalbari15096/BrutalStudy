@@ -13,6 +13,8 @@
     "@ai-sdk/google": "^4.0.139",
     "@ai-sdk/openai": "^4.0.134",
     "@ai-sdk/react": "^4.0.201",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@google/genai": "^3.9.0",
     "@supabase/supabase-js": "^2.120.0",
     "@upstash/ratelimit": "^2.2.4",

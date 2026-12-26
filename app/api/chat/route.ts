@@ -217,6 +217,45 @@ export async function POST(req: Request) {
       usage: { promptTokens: 0, completionTokens: 0, estimated: true },
       toolCalls: [],
     });
+
+    // Record the provider failure as an honest error trace (after response,
+    // non-blocking) so the online health guard can observe degradation and
+    // auto-rollback if needed — otherwise error-rate triggers were unreachable.
+    const failedAtMs = Math.round(performance.now() - startedAt);
+    after(async () => {
+      try {
+        await appendTrace({
+          runId: `live-${crypto.randomUUID().slice(0, 8)}`,
+          taskId: chatId,
+          split: "live",
+          source: "live_chat",
+          category: role,
+          configHash: optimizerInfo.configHash,
+          versionId: optimizerInfo.versionId,
+          model: routed.providersTried[routed.providersTried.length - 1] ?? "none",
+          executionMode: "live",
+          toolCalls: [],
+          signalsPresent: [],
+          responsePreview: `[ERROR] ${routed.error}`.slice(0, 220),
+          outcome: "error",
+          passedChecks: 0,
+          totalChecks: 1,
+          failedChecks: ["provider_unreachable"],
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          tokensEstimated: true,
+          latencyMs: failedAtMs,
+          terminationReason: "provider_unreachable",
+          providerError: routed.error,
+          createdAt: new Date().toISOString(),
+        });
+        await checkLiveHealthAndAutoRollback();
+      } catch {
+        // never break the 503 path on trace/health failure
+      }
+    });
+
     return Response.json(
       {
         error: routed.error,
@@ -230,7 +269,46 @@ export async function POST(req: Request) {
   after(async () => {
     const completion = await streamFinishPromise;
     const assistantText = completion.text;
-    if (!assistantText.trim()) return;
+
+    if (!assistantText.trim()) {
+      // Stream finished (or aborted/errored) with no usable text — record an
+      // honest failed trace so the online health guard sees this turn; then
+      // skip memory extraction (nothing to extract).
+      try {
+        const totalLatencyMs = Math.round(performance.now() - startedAt);
+        await appendTrace({
+          runId: `live-${crypto.randomUUID().slice(0, 8)}`,
+          taskId: chatId,
+          split: "live",
+          source: "live_chat",
+          category: role,
+          configHash: optimizerInfo.configHash,
+          versionId: optimizerInfo.versionId,
+          model: routed.modelId,
+          executionMode: "live",
+          toolCalls: [],
+          signalsPresent: [],
+          responsePreview: "[ERROR] empty response",
+          outcome: "error",
+          passedChecks: 0,
+          totalChecks: 1,
+          failedChecks: ["empty_response"],
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          tokensEstimated: true,
+          latencyMs: totalLatencyMs,
+          terminationReason: "empty_response",
+          providerError: "Stream finished without any assistant text.",
+          createdAt: new Date().toISOString(),
+        });
+        await checkLiveHealthAndAutoRollback();
+      } catch {
+        // never break live chat on trace/health failure
+      }
+      return;
+    }
+
     const totalLatencyMs = Math.round(performance.now() - startedAt);
     const signalsPresent = extractSignalsFromResponse(assistantText);
 

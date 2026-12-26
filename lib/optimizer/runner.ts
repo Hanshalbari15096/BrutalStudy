@@ -249,14 +249,27 @@ export async function executeTask(params: ExecuteTaskParams): Promise<OptimizerT
 
   const resolved = resolveLiveModel(params.config);
   if (!resolved) {
-    // No provider configured — degrade explicitly and honestly.
+    // Live mode explicitly requested but no provider is configured:
+    // record an honest error trace — NEVER fabricate simulated results.
     const trace = simulateTaskExecution(params.task, params.config, params.versionId);
     return {
       ...trace,
-      executionMode: "sim",
-      simFallback: true,
-      providerError: "No AI provider configured; fell back to deterministic simulator.",
-      terminationReason: "sim_fallback_no_provider",
+      executionMode: "live",
+      simFallback: false,
+      toolCalls: [],
+      intermediateOutputs: [],
+      signalsPresent: [],
+      responsePreview: "[ERROR] No AI provider configured for live execution",
+      outcome: "error",
+      passedChecks: 0,
+      totalChecks: params.task.requiredTools.length + params.task.requiredSignals.length,
+      failedChecks: ["provider_unavailable"],
+      promptTokens: 0,
+      completionTokens: 0,
+      costUsd: 0,
+      latencyMs: 0,
+      terminationReason: "provider_unavailable",
+      providerError: "No AI provider configured; live execution impossible (use mode 'sim' for offline evaluation).",
     };
   }
 
@@ -298,20 +311,41 @@ export async function executeTask(params: ExecuteTaskParams): Promise<OptimizerT
 
   const best = attempts.reduce((a, b) => (b.outcomeScore.passedChecks > a.outcomeScore.passedChecks ? b : a));
 
-  // Graceful degradation: if the provider never produced a single usable
-  // response (transport failure / timeout on every attempt — e.g. an FCC
-  // proxy that is configured but not running), fall back to the deterministic
-  // simulator WITH explicit disclosure instead of poisoning the benchmark
-  // with pure error traces.
+  // Live mode contract: provider/transport failures are recorded as honest
+  // `outcome: "error"` traces — simulation is reserved strictly for explicit
+  // `mode: "sim"` so live metrics can never be contaminated by synthetic passes.
   const hadAnyOutput = attempts.some((a) => !a.error);
   if (!hadAnyOutput) {
-    const trace = simulateTaskExecution(params.task, params.config, params.versionId);
+    const totalChecks = params.task.requiredTools.length + params.task.requiredSignals.length;
     return {
-      ...trace,
-      executionMode: "sim",
-      simFallback: true,
+      runId,
+      taskId: params.task.id,
+      split: params.task.split,
+      source: "benchmark",
+      category: params.task.category,
+      configHash: computeConfigHash(params.config),
+      versionId: params.versionId,
+      model: resolved.modelId,
+      executionMode: "live",
+      simFallback: false,
+      toolCalls: [],
+      intermediateOutputs: attempts.flatMap((a) => a.intermediateOutputs),
+      signalsPresent: [],
+      responsePreview: `[ERROR] ${best.error ?? "All provider attempts failed"}`,
+      outcome: "error",
+      passedChecks: 0,
+      totalChecks,
+      failedChecks: ["provider_error"],
+      promptTokens: 0,
+      completionTokens: 0,
+      costUsd: 0,
+      tokensEstimated: false,
+      latencyMs: attempts.reduce((s, a) => s + a.latencyMs, 0),
+      terminationReason: "provider_error",
+      judgeVerdict: null,
+      judgeSkipped: false,
       providerError: best.error,
-      terminationReason: "sim_fallback_provider_error",
+      createdAt: new Date().toISOString(),
     };
   }
 
@@ -333,6 +367,7 @@ export async function executeTask(params: ExecuteTaskParams): Promise<OptimizerT
 
   let outcomeScore = best.outcomeScore;
   let judgeVerdict: OptimizerTrace["judgeVerdict"] = null;
+  let judgeSkipped = false;
 
   const judgeOn = params.judgeEnabled ?? isJudgeEnabled();
   if (judgeOn && !best.error && best.text) {
@@ -340,6 +375,10 @@ export async function executeTask(params: ExecuteTaskParams): Promise<OptimizerT
       toolCalls: best.toolCalls,
       responseText: best.text,
     });
+    if (!verdict) {
+      // Judge attempted but failed/timed out/unparseable — flag it honestly.
+      judgeSkipped = true;
+    }
     if (verdict) {
       judgeVerdict = {
         score: verdict.score,
@@ -406,6 +445,7 @@ export async function executeTask(params: ExecuteTaskParams): Promise<OptimizerT
     latencyMs: totalLatencyMs,
     terminationReason,
     judgeVerdict,
+    judgeSkipped,
     providerError: best.error,
     createdAt: new Date().toISOString(),
   };
