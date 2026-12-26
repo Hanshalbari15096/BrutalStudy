@@ -58,7 +58,10 @@ interface ModelCandidate {
 function buildCandidates(hasImages: boolean): ModelCandidate[] {
   const candidates: ModelCandidate[] = [];
 
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+  const geminiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
     candidates.push({
       id: "google:gemini-2.5-flash",
       model: google("gemini-2.5-flash"),
@@ -290,12 +293,60 @@ export async function POST(req: NextRequest) {
 
   const candidates = buildCandidates(fileParts.length > 0);
   if (candidates.length === 0) {
-    return NextResponse.json(
-      {
-        error:
-          "No AI provider configured for flashcard generation. Set GOOGLE_GENERATIVE_AI_API_KEY or OmniRoute in .env.local.",
+    const chTitle = chapter || (noteText ? noteText.slice(0, 32) : "Study Notes");
+    const previewCard: VisualFlashcard = {
+      id: `preview-fc-${Date.now()}`,
+      subject: subject || "Other",
+      chapter: `${chTitle} (Preview)`,
+      topicGroup: "Preview Mode",
+      title: `Quick Overview · ${chTitle}`,
+      subtitle: "Configure an API key in .env.local to generate cards from your real notes",
+      accentColor: "green",
+      sections: [
+        {
+          number: 1,
+          title: "Core Concept",
+          color: "green",
+          bullets: [
+            noteText.trim()
+              ? noteText.trim().slice(0, 140)
+              : "Upload handwritten notes or paste text with a Gemini/OmniRoute key to generate full visual cards.",
+            "This preview lets you explore the handwritten canvas layout without API keys.",
+          ],
+          callout: "Set GOOGLE_GENERATIVE_AI_API_KEY or omniroute_key in .env.local for live generation.",
+        },
+        {
+          number: 2,
+          title: "Active Recall Check",
+          color: "teal",
+          bullets: [
+            "Close the card and recall the 2–3 main formulas or definitions from memory.",
+            "Mark Need Revision or Memorize to track mastery progress.",
+          ],
+        },
+      ],
+      rememberBox: {
+        title: "Remember",
+        points: [
+          "Preview deck generated locally (no API key configured).",
+          "Once configured, cards include extracted formulas, examples & doodles.",
+        ],
       },
-      { status: 503 }
+      status: "unseen",
+      bookmarked: false,
+      isSample: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    return session.attachCookie(
+      NextResponse.json(
+        {
+          isPreview: true,
+          providerUsed: "preview-fallback",
+          cards: [previewCard],
+        },
+        { status: 200, headers: rateLimitHeaders(rl) }
+      )
     );
   }
 

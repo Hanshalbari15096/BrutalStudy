@@ -123,12 +123,19 @@ export async function POST(req: Request) {
     );
   }
 
+  const hasGeminiKey = Boolean(
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+      process.env.GEMINI_API_KEY?.trim()
+  );
+
   const preferredModel =
     typeof body.model === "string" && body.model.trim()
       ? body.model.trim()
-      : omniCfg.enabled
-        ? `omniroute:${omniCfg.defaultModel}`
-        : "auto";
+      : hasGeminiKey
+        ? "google:gemini-2.5-flash"
+        : omniCfg.enabled
+          ? `omniroute:${omniCfg.defaultModel}`
+          : "auto";
 
   if (buildProviderChain(preferredModel, fccOverride, omniOverride).length === 0) {
     return Response.json(

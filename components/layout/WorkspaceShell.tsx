@@ -28,7 +28,6 @@ import { GraderModal } from "@/components/grader/GraderModal";
 import { GradeScorecard } from "@/components/grader/GradeScorecard";
 import { JugaadBanner } from "@/components/jugaad/JugaadBanner";
 import { MemoryDrawer } from "@/components/memory/MemoryDrawer";
-import { OpenCodeWidget } from "@/components/opencode/OpenCodeWidget";
 import { PomodoroWidget } from "@/components/pomodoro/PomodoroWidget";
 import { FlashcardDeck } from "@/components/study/FlashcardDeck";
 import { QuizStudio } from "@/components/study/QuizStudio";
@@ -862,20 +861,10 @@ export function WorkspaceShell() {
       >
         <path d="M12 1.5C12.9 8.2 15.8 11.1 22.5 12 15.8 12.9 12.9 15.8 12 22.5 11.1 15.8 8.2 12.9 1.5 12 8.2 11.1 11.1 8.2 12 1.5Z" />
       </svg>
-      <div className="relative z-10 p-3 flex flex-col gap-3">
+      <div className="relative z-10 p-4 flex flex-col gap-4">
       <PomodoroWidget onOpenTodo={() => setRightRailTab("plans")} />
 
       <SelfImproveWidget onOpenStudio={() => setOptimizerStudioOpen(true)} />
-
-      <OpenCodeWidget
-        onSendOutputToChat={(ocPrompt, ocOutput, ocModelId) => {
-          setExternalDispatch((prev) => ({
-            seq: (prev?.seq ?? 0) + 1,
-            prompt: `OpenCode (${ocModelId}) completed task "${ocPrompt}":\n\n${ocOutput}\n\nPlease summarize key takeaways or help me continue from this.`,
-          }));
-          setMobileRightOpen(false);
-        }}
-      />
 
       {rightRailTab === "plans" ? (
         <div className="space-y-3">
@@ -1111,7 +1100,7 @@ export function WorkspaceShell() {
           </main>
 
           {memoryDrawerOpen ? (
-            <aside className="no-print hidden lg:block w-[336px] xl:w-[356px] shrink-0 border-l border-[#DFE6DA] h-full bg-[#EBF2E5]">
+            <aside className="no-print hidden lg:block w-[460px] xl:w-[520px] shrink-0 border-l border-[#DFE6DA] h-full bg-[#EBF2E5]">
               {rightRailContent}
             </aside>
           ) : null}
@@ -1141,7 +1130,7 @@ export function WorkspaceShell() {
                 >
                   <div className="border-b border-[#E2E7DE] bg-[#FEFEFE] px-3.5 py-2.5 flex items-center justify-between">
                     <span className="font-display font-semibold text-xs text-[#1B251A]">
-                      Pomodoro · Memory · Models
+                      Focus · Agent Studio
                     </span>
                     <button
                       type="button"

@@ -190,7 +190,20 @@ export function buildProviderChain(
     }
   }
 
-  // 2. OmniRoute gateway primary when OmniRoute key + URL are configured
+  // 2. Primary Gemini 2.5 Flash when Gemini key is configured
+  if (
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GEMINI_API_KEY
+  ) {
+    pushUnique({
+      provider: "google",
+      modelId: "gemini-2.5-flash",
+      model: google("gemini-2.5-flash"),
+      ttftTimeoutMs: 8000,
+    });
+  }
+
+  // 3. OmniRoute gateway fallback when OmniRoute key + URL are configured
   const omniCfg = getOmniRouteConfig(omniOverride);
   if (omniCfg.enabled) {
     const omniModel = createOmniRouteLanguageModel(
@@ -205,16 +218,6 @@ export function buildProviderChain(
         ttftTimeoutMs: 30000,
       });
     }
-  }
-
-  // 3. Primary / Fallback Gemini 2.5 Flash
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    pushUnique({
-      provider: "google",
-      modelId: "gemini-2.5-flash",
-      model: google("gemini-2.5-flash"),
-      ttftTimeoutMs: 8000,
-    });
   }
 
   // 3. Optional OpenAI fallback

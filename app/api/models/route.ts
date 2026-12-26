@@ -13,7 +13,10 @@ export async function GET(req: Request) {
   const omniKeyParam = req.headers.get("x-omni-api-key");
   const searchQuery = url.searchParams.get("q") ?? undefined;
 
-  const hasGoogle = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+  const hasGoogle = Boolean(
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+      process.env.GEMINI_API_KEY?.trim()
+  );
   const hasOpenai = Boolean(process.env.OPENAI_API_KEY);
   const hasGroq = Boolean(process.env.GROQ_API_KEY);
   const hasDirectProviders = hasGoogle || hasOpenai || hasGroq;
@@ -36,12 +39,12 @@ export async function GET(req: Request) {
     discoverOpenCodeModels({ query: searchQuery, fastOnly: true }),
   ]);
 
-  const autoLabel = omni.configured
-    ? omni.reachable
-      ? "AUTO · OmniRoute Primary (+ Fallback)"
-      : "AUTO · OmniRoute (Standby → Fallback)"
-    : hasDirectProviders
-      ? "AUTO · Gemini 2.5 Flash (+ Fallback)"
+  const autoLabel = hasGoogle
+    ? "AUTO · Gemini 2.5 Flash (+ Fallback)"
+    : omni.configured
+      ? omni.reachable
+        ? "AUTO · OmniRoute Primary (+ Fallback)"
+        : "AUTO · OmniRoute (Standby → Fallback)"
       : fcc.reachable
         ? "AUTO · FCC Proxy (Live)"
         : "AUTO · Gateway (Standby)";
@@ -52,10 +55,10 @@ export async function GET(req: Request) {
       id: "auto",
       label: autoLabel,
       provider: "auto",
-      modelId: omni.configured
-        ? "auto"
-        : hasDirectProviders
-          ? "gemini-2.5-flash"
+      modelId: hasGoogle
+        ? "gemini-2.5-flash"
+        : omni.configured
+          ? "auto"
           : "claude-sonnet-5-5",
     },
   ];

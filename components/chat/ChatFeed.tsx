@@ -72,6 +72,37 @@ function RedVioletStarburst() {
   );
 }
 
+const THINKING_PHRASES = [
+  "Searching memory…",
+  "Digging into concepts…",
+  "Researching…",
+  "Orchestrating steps…",
+  "Checking edge cases…",
+  "Synthesizing answer…",
+];
+
+function ClaudeThinkingIndicator({ mutedClass }: { mutedClass?: string }) {
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <span
+      className={`no-print inline-flex items-center gap-2 text-xs font-medium ${mutedClass ?? "text-[#4D6943]"}`}
+    >
+      <span className="h-2 w-2 rounded-full bg-[#4A6143] breathe-dot shrink-0" />
+      <span className="font-serif-studio italic text-[14px] tracking-tight">
+        {THINKING_PHRASES[idx]}
+      </span>
+    </span>
+  );
+}
+
 export function ChatFeed({
   activeRole,
   activeModelLabel = "OmniRoute",
@@ -135,16 +166,7 @@ export function ChatFeed({
           </div>
 
           <p className="text-sm text-[#6A7467] max-w-lg mx-auto leading-relaxed">
-            {roleMeta.tagline}.{" "}
-            {isModelStandby ? (
-              <span className="text-[#4D6943] font-medium">
-                Gateway standby — connect OmniRoute or FCC in the context panel.
-              </span>
-            ) : (
-              <span>
-                Using <strong className="text-[#556256] font-medium">{activeModelLabel}</strong>.
-              </span>
-            )}
+            {roleMeta.tagline}.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
@@ -171,10 +193,62 @@ export function ChatFeed({
             ) : null}
           </div>
 
-          {/* 3 Crisp Starter Prompt Cards */}
+          {/* 3 Crisp Role-Specific Starter Prompt Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-left">
-            {(activeRole === "assignment_grader"
-              ? [
+            {(
+              {
+                doubt_solver: [
+                  {
+                    title: "QuickSort Worst Case",
+                    sub: "Why it hits O(n²) and how to avoid it",
+                    prompt: "Why does QuickSort degrade to O(n²) in the worst case, and how do we prevent it?",
+                  },
+                  {
+                    title: "Recursion vs Iteration",
+                    sub: "Stack memory, base cases & tradeoffs",
+                    prompt: "What is the #1 misconception students have about recursion vs iteration, and how do I avoid it?",
+                  },
+                  {
+                    title: "10-Second Complexity Quiz",
+                    sub: "Quick diagnostic on Big-O intuition",
+                    prompt: "Ask me one sharp diagnostic question comparing O(n), O(n log n), and O(n²).",
+                  },
+                ],
+                study_planner: [
+                  {
+                    title: "4-Day Exam Sprint",
+                    sub: "Balanced Pomodoro blocks for OS",
+                    prompt: roleMeta.samplePrompt,
+                  },
+                  {
+                    title: "Tonight's Focus Plan",
+                    sub: "2-hour high-impact revision schedule",
+                    prompt: "Make a realistic 2-hour Pomodoro study plan for DBMS ACID properties and Indexing.",
+                  },
+                  {
+                    title: "Weak-Topic Catchup",
+                    sub: "Prioritize hard chapters without burnout",
+                    prompt: "How should I schedule my weak topics first across 3 days with 3 hours per day?",
+                  },
+                ],
+                revision_coach: [
+                  {
+                    title: "Active Recall Sprint",
+                    sub: "Rapid-fire quiz on DBMS Normalization",
+                    prompt: roleMeta.samplePrompt,
+                  },
+                  {
+                    title: "Save Weak Concepts",
+                    sub: "Drill and schedule SM-2 flashcards",
+                    prompt: "Quiz me on OS Deadlocks (Coffman conditions) and save any concept I miss for spaced repetition.",
+                  },
+                  {
+                    title: "Edge-Case Challenge",
+                    sub: "Test deep recall before explanations",
+                    prompt: "Give me 1 tricky application question on Binary Search Trees without revealing the answer first.",
+                  },
+                ],
+                assignment_grader: [
                   {
                     title: "TCP Congestion",
                     sub: "Grade AIMD & slow start answer",
@@ -190,42 +264,59 @@ export function ChatFeed({
                     sub: "Score essay against 40/25/20/15",
                     prompt: "Grade this short answer on normalization (3NF removes transitive dependencies) using the default rubric.",
                   },
-                ]
-              : activeRole === "jugaad_mode"
-                ? [
-                    {
-                      title: "3-Hour Triage",
-                      sub: "Tier 1 must-do vs skip list",
-                      prompt: roleMeta.samplePrompt,
-                    },
-                    {
-                      title: "Formula Sheet",
-                      sub: "High-yield definitions & hooks",
-                      prompt: "Give me an 80/20 Jugaad cheat sheet for Operating Systems Deadlocks and Paging.",
-                    },
-                    {
-                      title: "Rapid Mnemonics",
-                      sub: "Lock in key exam points fast",
-                      prompt: "Give me sticky mnemonics for OSI 7 layers and ACID properties.",
-                    },
-                  ]
-                : [
-                    {
-                      title: "Core Concept",
-                      sub: cleanSamplePreview.slice(0, 48),
-                      prompt: roleMeta.samplePrompt,
-                    },
-                    {
-                      title: "Pinpoint Gaps",
-                      sub: "Spot the root misconception fast",
-                      prompt: "What is the #1 misconception students have about recursion vs iteration, and how do I avoid it?",
-                    },
-                    {
-                      title: "Quick Drill",
-                      sub: "Test understanding in 10 seconds",
-                      prompt: "Ask me one sharp diagnostic question on Time Complexity ($O(n)$, $O(n \\log n)$, $O(n^2)$).",
-                    },
-                  ]
+                ],
+                explainer: [
+                  {
+                    title: "Bayes' Theorem",
+                    sub: "First principles + medical test example",
+                    prompt: roleMeta.samplePrompt,
+                  },
+                  {
+                    title: "Backpropagation",
+                    sub: "Intuitive chain-rule walkthrough",
+                    prompt: "Explain backpropagation from first principles using a simple 2-layer example.",
+                  },
+                  {
+                    title: "Virtual Memory",
+                    sub: "Step-by-step paging & TLB analogy",
+                    prompt: "Explain virtual memory, page tables, and TLB hits step by step with a real-world analogy.",
+                  },
+                ],
+                jugaad_mode: [
+                  {
+                    title: "3-Hour Triage",
+                    sub: "Tier 1 must-do vs skip list",
+                    prompt: roleMeta.samplePrompt,
+                  },
+                  {
+                    title: "Formula Sheet",
+                    sub: "High-yield definitions & hooks",
+                    prompt: "Give me an 80/20 Jugaad cheat sheet for Operating Systems Deadlocks and Paging.",
+                  },
+                  {
+                    title: "Rapid Mnemonics",
+                    sub: "Lock in key exam points fast",
+                    prompt: "Give me sticky mnemonics for OSI 7 layers and ACID properties.",
+                  },
+                ],
+                voice_duplex: [
+                  {
+                    title: "Hinglish Walkthrough",
+                    sub: "Stack vs heap overflow in plain talk",
+                    prompt: roleMeta.samplePrompt,
+                  },
+                  {
+                    title: "Voice Pomodoro",
+                    sub: "Start a live 25-min focus timer",
+                    prompt: "Start a 25-minute Pomodoro on Computer Networks.",
+                  },
+                  {
+                    title: "Quick Spoken Quiz",
+                    sub: "3 fast verbal recall questions",
+                    prompt: "Ask me 3 ultra-short verbal recall questions on SQL joins.",
+                  },
+                ],
+              }[activeRole]
             ).map((card) => (
               <button
                 key={card.title}
@@ -558,20 +649,15 @@ export function ChatFeed({
                     />
                   </div>
                 ) : toolParts.length === 0 ? (
-                  <span
-                    className={`no-print text-xs font-medium animate-pulse ${answerMuted}`}
-                  >
-                    Thinking...
-                  </span>
+                  <ClaudeThinkingIndicator mutedClass={answerMuted} />
                 ) : null}
               </article>
             );
           })}
 
           {status === "submitted" ? (
-            <div className="no-print inline-flex items-center gap-2 rounded-xl border border-[#D9E5D3] bg-[#E9F3E4]/70 px-3 py-1.5 font-mono text-xs font-medium text-[#4D6943]">
-              <span className="h-2 w-2 rounded-full bg-[#4D6943] animate-ping" />
-              Connecting to {activeModelLabel}...
+            <div className="no-print inline-flex items-center gap-2 rounded-full border border-[#D4DFCC] bg-[#FAFBF7] px-3.5 py-1.5 text-[#3B5135]">
+              <ClaudeThinkingIndicator mutedClass="text-[#3B5135]" />
             </div>
           ) : null}
 

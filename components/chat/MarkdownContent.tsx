@@ -60,17 +60,23 @@ export function MarkdownContent({
   variant = "dark",
 }: MarkdownContentProps) {
   const s = STYLES[variant];
-  // Ensure single-line $$...$$ formulas become centered display math blocks
-  const normalized = content.replace(
-    /^[ \t]*\$\$([^\n$]+?)\$\$[ \t]*$/gm,
-    (_match, expr: string) => `$$\n${expr}\n$$`
-  );
+  // Normalize LaTeX delimiters so inline & display math always render cleanly in KaTeX
+  const normalized = content
+    // Convert \[ ... \] display math to $$ ... $$ blocks
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`)
+    // Convert \( ... \) inline math to $ ... $
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_m, expr: string) => `$${expr.trim()}$`)
+    // Promote any $$ ... $$ (even mid-line after prose) into a standalone display math block
+    .replace(/\$\$([\s\S]*?)\$\$/g, (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`)
+    // Trim leading/trailing spaces inside single-$ math expressions containing LaTeX/math chars
+    .replace(/(?<!\$)\$(?!\$)[ \t]+([^$\n]+?)[ \t]+\$(?!\$)/g, (_m, expr: string) => `$${expr}$`)
+    .replace(/\n{3,}/g, "\n\n");
 
   return (
     <div className={s.root}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         components={{
           h1: ({ children }) => <h1 className={s.h1}>{children}</h1>,
           h2: ({ children }) => <h2 className={s.h2}>{children}</h2>,

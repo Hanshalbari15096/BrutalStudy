@@ -54,7 +54,10 @@ interface OcrCandidate {
 function buildOcrCandidates(): OcrCandidate[] {
   const candidates: OcrCandidate[] = [];
 
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+  const geminiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
     candidates.push({
       id: "google:gemini-2.5-flash",
       model: google("gemini-2.5-flash"),
@@ -184,12 +187,17 @@ export async function POST(req: NextRequest) {
 
   const candidates = buildOcrCandidates();
   if (candidates.length === 0) {
-    return NextResponse.json(
-      {
-        error:
-          "No vision-capable OCR provider configured. Set GOOGLE_GENERATIVE_AI_API_KEY or OmniRoute in .env.local.",
-      },
-      { status: 503 },
+    return session.attachCookie(
+      NextResponse.json(
+        {
+          isPreview: true,
+          providerUsed: "preview-fallback",
+          pageCount: fileParts.length,
+          text:
+            "[Preview OCR — no API key configured]\n\nRegularization adds a penalty term (L1 or L2) to the loss function to prevent overfitting and keep model weights bounded.\n\nSet GOOGLE_GENERATIVE_AI_API_KEY or OmniRoute in .env.local to extract text from your real handwritten uploads.",
+        },
+        { status: 200, headers: rateLimitHeaders(rl) }
+      )
     );
   }
 

@@ -56,13 +56,15 @@ const OMNI_KEY_STORAGE_KEY = "brutalstudy_omni_key";
 const OPENCODE_STORAGE_KEY = "brutalstudy_opencode_v1";
 
 function loadSelectedModel(): string {
-  if (typeof window === "undefined") return "omniroute:auto";
+  if (typeof window === "undefined") return "google:gemini-2.5-flash";
   try {
     const saved = window.localStorage.getItem(SELECTED_MODEL_STORAGE_KEY);
-    if (!saved || saved === "auto") return "omniroute:auto";
+    if (!saved || saved === "auto" || saved === "omniroute:auto") {
+      return "google:gemini-2.5-flash";
+    }
     return saved;
   } catch {
-    return "omniroute:auto";
+    return "google:gemini-2.5-flash";
   }
 }
 
@@ -446,7 +448,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   activeThreadId: FALLBACK_INITIAL_ID,
   activeRole: "doubt_solver",
   preferredLanguage: "Auto",
-  selectedModel: "omniroute:auto",
+  selectedModel: "google:gemini-2.5-flash",
   availableModels: [],
   omniReachable: false,
   omniConfigured: false,
@@ -1085,7 +1087,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   },
 
   setSelectedModel: (modelId) => {
-    const clean = modelId.trim() || "omniroute:auto";
+    const clean = modelId.trim() || "google:gemini-2.5-flash";
     haptic.tap();
     persistSelectedModel(clean);
     set({ selectedModel: clean });
@@ -1235,12 +1237,12 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     const fullOptionId = `opencode:${clean}`;
     const resetMainModel = selectedModel === fullOptionId;
     if (resetMainModel) {
-      persistSelectedModel("omniroute:auto");
+      persistSelectedModel("google:gemini-2.5-flash");
     }
     set({
       opencodeConnectedIds: nextConnected,
       opencodeSelectedModelId: nextSelected,
-      ...(resetMainModel ? { selectedModel: "omniroute:auto" } : {}),
+      ...(resetMainModel ? { selectedModel: "google:gemini-2.5-flash" } : {}),
     });
   },
 

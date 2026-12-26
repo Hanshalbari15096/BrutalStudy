@@ -66,7 +66,10 @@ function resolveMediaType(file: File): string | null {
 function buildCandidates(hasImages: boolean): Array<{ id: string; model: LanguageModel }> {
   const candidates: Array<{ id: string; model: LanguageModel }> = [];
 
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
+  const geminiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
     candidates.push({
       id: "google:gemini-2.5-flash",
       model: google("gemini-2.5-flash"),
@@ -183,12 +186,86 @@ export async function POST(req: NextRequest) {
 
   const candidates = buildCandidates(fileParts.length > 0);
   if (candidates.length === 0) {
-    return NextResponse.json(
+    const label = topic || (noteText ? noteText.slice(0, 36) : subject || "Study Topic");
+    const previewCount = Math.min(Math.max(1, questionCount), 5);
+    const bank = [
       {
-        error:
-          "No AI provider configured. Set GOOGLE_GENERATIVE_AI_API_KEY or OmniRoute in .env.local.",
+        question: `[Preview] What is the core idea behind "${label}"?`,
+        options: [
+          "Understanding the underlying principle and edge cases",
+          "Memorizing without checking constraints",
+          "Skipping verification steps entirely",
+          "Ignoring input/output relationships",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Configure GOOGLE_GENERATIVE_AI_API_KEY or OmniRoute in .env.local for live AI-generated questions tailored to your notes.",
       },
-      { status: 503 }
+      {
+        question: "[Preview] Which study strategy maximizes retention for this topic?",
+        options: [
+          "Passive re-reading once",
+          "Active recall with spaced repetition",
+          "Copying definitions verbatim",
+          "Skipping practice problems",
+        ],
+        correctIndex: 1,
+        explanation: "Active recall forces memory retrieval and strengthens retention.",
+      },
+      {
+        question: "[Preview] Why should you verify boundary/edge cases before submitting?",
+        options: [
+          "They never affect exam scores",
+          "Most hidden failures cluster on empty, zero, or extreme inputs",
+          "They only apply to essays",
+          "To make answers longer",
+        ],
+        correctIndex: 1,
+        explanation: "Checking edge cases catches the most common mistakes immediately.",
+      },
+      {
+        question: "[Preview] In the PS02 self-improvement loop, what gates a new agent version?",
+        options: [
+          "Random selection",
+          "Manual copy-paste",
+          "Dev improvement delta plus held-out regression & cost checks",
+          "Prompt length alone",
+        ],
+        correctIndex: 2,
+        explanation: "Only candidates passing the promotion gate and held-out check are promoted.",
+      },
+      {
+        question: "[Preview] What happens when a newly proposed agent version degrades performance?",
+        options: [
+          "It replaces the baseline anyway",
+          "The evaluator is deleted",
+          "It is rejected or rolled back to the last known-good version",
+          "All traces are erased",
+        ],
+        correctIndex: 2,
+        explanation: "Immutable version pointers allow instant rollback to a known-good snapshot.",
+      },
+    ];
+
+    return session.attachCookie(
+      NextResponse.json(
+        {
+          isPreview: true,
+          providerUsed: "preview-fallback",
+          quiz: {
+            id: `preview-quiz-${Date.now()}`,
+            title: `${label} (Preview Quiz)`,
+            subject: subject || "General",
+            difficulty,
+            questions: bank.slice(0, previewCount).map((q, i) => ({
+              id: `pq-${i + 1}`,
+              ...q,
+            })),
+            createdAt: new Date().toISOString(),
+          },
+        },
+        { status: 200, headers: rateLimitHeaders(rl) }
+      )
     );
   }
 
