@@ -11,8 +11,12 @@
  *    automatically whenever Supabase env vars are configured.
  *  - `file` backend — the original `.optimizer/` filesystem layout, kept
  *    strictly for local development & the `verify-ps02` script.
+ *  - `memory` backend — ephemeral last-resort when neither Supabase nor a
+ *    writable filesystem exists (serverless without the Supabase store):
+ *    the engine works, but state does not survive instance restarts.
  *
- * Force via `OPTIMIZER_STORAGE=supabase|file|auto` (default `auto`).
+ * Force via `OPTIMIZER_STORAGE=supabase|file|memory|auto` (default `auto`:
+ * supabase → file (writable FS) → memory).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +24,7 @@ import { getSupabaseAdmin } from "@/lib/db/supabase";
 import type { EvalMetrics } from "./evaluator";
 import type { OptimizerTrace } from "./traces";
 
-export type StorageBackend = "file" | "supabase";
+export type StorageBackend = "file" | "supabase" | "memory";
 
 export interface AgentVersion {
   versionId: string;
@@ -500,10 +504,147 @@ export function summarizeMetaUsage(rows: MetaUsageRecord[]): MetaUsageSummary {
 }
 
 /* ------------------------------------------------------------------ */
+/* Memory backend (last-resort, ephemeral)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * In-memory fallback used when neither Supabase nor a writable filesystem is
+ * available (e.g. Vercel serverless after the marketplace store was removed).
+ * State lives for the lifetime of a single lambda instance — the PS02 engine
+ * works, but versions/traces/history are NOT durable until Supabase is
+ * reconnected. Always reported honestly as `storageBackend: "memory"`.
+ */
+interface MemoryOptimizerState {
+  versions: Map<string, AgentVersion>;
+  pointer: string | null;
+  traces: OptimizerTrace[];
+  history: ExperimentEvent[];
+  metaUsage: MetaUsageRecord[];
+}
+
+const globalForOptimizerMemory = globalThis as typeof globalThis & {
+  __brutalStudyOptimizerMemory?: MemoryOptimizerState;
+};
+
+function getMemoryState(): MemoryOptimizerState {
+  if (!globalForOptimizerMemory.__brutalStudyOptimizerMemory) {
+    globalForOptimizerMemory.__brutalStudyOptimizerMemory = {
+      versions: new Map(),
+      pointer: null,
+      traces: [],
+      history: [],
+      metaUsage: [],
+    };
+  }
+  return globalForOptimizerMemory.__brutalStudyOptimizerMemory;
+}
+
+class MemoryStorage implements OptimizerStorage {
+  readonly backend: StorageBackend = "memory";
+
+  async listVersions(): Promise<AgentVersion[]> {
+    const state = getMemoryState();
+    return [...state.versions.values()].sort(
+      (a, b) => a.createdAt.localeCompare(b.createdAt) || a.versionId.localeCompare(b.versionId)
+    );
+  }
+
+  async getVersion(versionId: string): Promise<AgentVersion | null> {
+    return getMemoryState().versions.get(versionId) ?? null;
+  }
+
+  async getCurrentVersionId(): Promise<string | null> {
+    return getMemoryState().pointer;
+  }
+
+  async setCurrentVersionId(versionId: string): Promise<void> {
+    getMemoryState().pointer = versionId;
+  }
+
+  async saveVersion(version: AgentVersion): Promise<void> {
+    const state = getMemoryState();
+    if (state.versions.has(version.versionId)) {
+      throw new Error(`Immutable version ${version.versionId} already exists.`);
+    }
+    state.versions.set(version.versionId, version);
+    state.pointer = version.versionId;
+  }
+
+  async updateVersionMetrics(
+    versionId: string,
+    patch: { devMetrics?: EvalMetrics; heldoutMetrics?: EvalMetrics }
+  ): Promise<AgentVersion | null> {
+    const version = await this.getVersion(versionId);
+    if (!version) return null;
+    const updated: AgentVersion = {
+      ...version,
+      devMetrics: patch.devMetrics ?? version.devMetrics,
+      heldoutMetrics: patch.heldoutMetrics ?? version.heldoutMetrics,
+    };
+    getMemoryState().versions.set(versionId, updated);
+    return updated;
+  }
+
+  async appendTrace(trace: OptimizerTrace): Promise<OptimizerTrace> {
+    const state = getMemoryState();
+    state.traces.push(trace);
+    if (state.traces.length > 20_000) state.traces.splice(0, state.traces.length - 20_000);
+    return trace;
+  }
+
+  async queryTraces(filter: TraceQueryFilter): Promise<OptimizerTrace[]> {
+    const matched = getMemoryState().traces.filter((t) => {
+      if (filter.source && t.source !== filter.source) return false;
+      if (filter.split && t.split !== filter.split) return false;
+      if (filter.configHash && t.configHash !== filter.configHash) return false;
+      if (filter.versionId && t.versionId !== filter.versionId) return false;
+      return true;
+    });
+    return matched.slice(-(filter.limit ?? 5000));
+  }
+
+  async clearTraces(): Promise<void> {
+    getMemoryState().traces = [];
+  }
+
+  async appendHistoryEvent(event: ExperimentEvent): Promise<void> {
+    const state = getMemoryState();
+    state.history.push(event);
+    if (state.history.length > 5000) state.history.splice(0, state.history.length - 5000);
+  }
+
+  async getHistory(limit: number): Promise<ExperimentEvent[]> {
+    return getMemoryState().history.slice(-limit).reverse();
+  }
+
+  async appendMetaUsage(record: MetaUsageRecord): Promise<void> {
+    const state = getMemoryState();
+    state.metaUsage.push(record);
+    if (state.metaUsage.length > 5000) state.metaUsage.splice(0, state.metaUsage.length - 5000);
+  }
+
+  async getMetaUsageSummary(): Promise<MetaUsageSummary> {
+    return summarizeMetaUsage(getMemoryState().metaUsage);
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Backend selection                                                   */
 /* ------------------------------------------------------------------ */
 
 let cachedStorage: OptimizerStorage | null = null;
+
+function isDirectoryWritable(dir: string): boolean {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, `.write-probe-${process.pid}-${Date.now()}`);
+    fs.writeFileSync(probe, "probe", "utf-8");
+    fs.unlinkSync(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function getOptimizerStorage(): OptimizerStorage {
   if (cachedStorage) return cachedStorage;
@@ -511,14 +652,26 @@ export function getOptimizerStorage(): OptimizerStorage {
   const mode = (process.env.OPTIMIZER_STORAGE ?? "auto").toLowerCase();
   const supabase = getSupabaseAdmin();
 
-  if (mode === "file") {
-    cachedStorage = new FileStorage();
-  } else if (mode === "supabase") {
+  if (mode === "supabase") {
     cachedStorage = new SupabaseStorage();
+  } else if (mode === "memory") {
+    cachedStorage = new MemoryStorage();
+  } else if (mode === "file") {
+    cachedStorage = new FileStorage();
   } else if (supabase) {
+    // auto + Supabase configured → durable Postgres backend.
     cachedStorage = new SupabaseStorage();
-  } else {
+  } else if (
+    isDirectoryWritable(path.join(process.cwd(), ".optimizer"))
+  ) {
+    // auto, no Supabase, writable FS (local dev) → .optimizer/ files.
     cachedStorage = new FileStorage();
+  } else {
+    // auto, no Supabase, read-only FS (Vercel serverless) → ephemeral memory.
+    console.warn(
+      "[optimizer/storage] No Supabase and read-only filesystem — using ephemeral in-memory backend. Versions/traces/history will NOT survive instance restarts; set NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY for durable state."
+    );
+    cachedStorage = new MemoryStorage();
   }
 
   return cachedStorage;
